@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@import './colors.css';
+@import './typography.css';
+
+@layer base {
+  body {
+    @apply bg-app-background font-sans text-body text-body-text;
+    margin: 0;
+    min-width: 320px;
+  }
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
