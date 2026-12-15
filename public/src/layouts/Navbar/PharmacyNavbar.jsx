@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import {
   Bell,
@@ -17,6 +18,7 @@ import {
 const pageNames = {
   dashboard: "Dashboard",
   medicines: "Medicines",
+  categories: "Categories",
   inventory: "Inventory",
   pos: "POS",
   purchases: "Purchases",
@@ -30,6 +32,29 @@ const pageNames = {
   "audit-log": "Audit Log",
   settings: "System Settings",
   profile: "My Profile",
+};
+
+// Sidebar section names for breadcrumbs
+const breadcrumbSections = {
+  dashboard: "Overview",
+
+  medicines: "Pharmacy",
+  categories: "Pharmacy",
+  inventory: "Pharmacy",
+  pos: "Pharmacy",
+  purchases: "Pharmacy",
+  suppliers: "Pharmacy",
+  sales: "Pharmacy",
+  prescriptions: "Pharmacy",
+  customers: "Pharmacy",
+
+  employees: "Administration",
+  users: "Administration",
+  reports: "Administration",
+  "audit-log": "Administration",
+  settings: "Administration",
+
+  profile: "Administration",
 };
 
 // Sample notification data
@@ -86,6 +111,10 @@ export default function PharmacyNavbar() {
     .pop();
 
   const pageTitle = pageNames[currentPath] || "Dashboard";
+
+  // Get sidebar section for breadcrumb
+  const breadcrumbSection =
+    breadcrumbSections[currentPath] || "Overview";
 
   // Calculate unread notifications
   const unreadCount = notifications.filter(
@@ -154,9 +183,37 @@ export default function PharmacyNavbar() {
           {pageTitle}
         </h1>
 
-        <p className="mt-0.5 text-[12px] text-muted">
-          Pharmacy / {pageTitle}
-        </p>
+        <div className="mt-0.5 flex items-center gap-1.5 text-[12px]">
+
+          {/* Sidebar Section */}
+          <span className="text-muted">
+            {breadcrumbSection}
+          </span>
+
+          <span className="text-muted">/</span>
+
+          {/* Categories Breadcrumb */}
+          {currentPath === "categories" ? (
+            <>
+              <Link
+                to="/medicines"
+                className="font-medium text-primary transition-colors hover:underline"
+              >
+                Medicines
+              </Link>
+
+              <span className="text-muted">/</span>
+
+              <span className="font-medium text-body-text">
+                Categories
+              </span>
+            </>
+          ) : (
+            <span className="font-medium text-body-text">
+              {pageTitle}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Right Section */}
