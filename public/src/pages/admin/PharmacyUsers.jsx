@@ -6,6 +6,7 @@ import {
   UserRoundCheck,
   UserRoundX,
   UserRound,
+  AlertTriangle,
   Trash2,
   X,
 } from 'lucide-react'
@@ -633,7 +634,7 @@ function PharmacyUsers() {
           >
             <div className="mb-6 flex items-start gap-4">
               <div className="shrink-0 rounded-full bg-danger-light p-3 text-danger">
-                <Trash2 size={22} />
+                <AlertTriangle size={22} />
               </div>
 
               <div>
