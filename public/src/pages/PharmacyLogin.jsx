@@ -6,36 +6,89 @@ import {
   Eye,
   EyeOff,
   Check,
-  Plus,
 } from "lucide-react";
+
+import HealthCross from "../assets/icons/HealthCross.svg";
+import PharmacyBackground from "../assets/images/pharmacy-login.jpg";
 
 function PharmacyLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [errors, setErrors] = useState({});
+
+  // Handle input changes
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+  };
+
+  // Validate form
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.email.trim()) {
+      newErrors.email = "Email address is required.";
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+    ) {
+      newErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!formData.password) {
+      newErrors.password = "Password is required.";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Handle form submission
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // Authentication will be connected to the backend later.
-    console.log("Login submitted");
+    if (!validateForm()) {
+      return;
+    }
+
+    // Backend authentication will be implemented later.
+    console.log("Login form is valid:", {
+      ...formData,
+      rememberMe,
+    });
   };
 
   return (
-    <div className="min-h-screen flex bg-white">
+    <div className="flex min-h-screen bg-white">
 
       {/* Left Section */}
-      <section className="relative hidden md:flex md:w-[51.4%] min-h-screen flex-col justify-between overflow-hidden bg-slate-800">
+      <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-slate-800 md:flex md:w-[51.4%]">
 
         {/* Background Image */}
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage: "url('/src/assets/images/pharmacy-login.jpg')",
+            backgroundImage: `url(${PharmacyBackground})`,
           }}
         />
 
-        {/* Dark Overlay */}
-        <div className="absolute inset-0 bg-slate-950/50" />
+        {/* Linear Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-blue-950/20" />
 
         {/* Logo */}
         <div className="relative z-10 px-10 pt-12">
@@ -44,7 +97,12 @@ function PharmacyLogin() {
               <span className="text-primary">Medi</span>
               <span className="text-black">Pharm</span>
             </h1>
-            <Plus size={38} strokeWidth={2.5} className="text-primary -mt-8" />
+
+            <img
+              src={HealthCross}
+              alt="Medical cross"
+              className="-mt-10 -ml-2 h-10 w-10"
+            />
           </div>
 
           <p className="text-sm tracking-wide text-slate-700">
@@ -87,10 +145,18 @@ function PharmacyLogin() {
 
           {/* Mobile Logo */}
           <div className="mb-8 flex justify-center md:hidden">
-            <h1 className="text-3xl font-bold">
-              <span className="text-primary">Medi</span>
-              <span className="text-black">Pharm</span>
-            </h1>
+            <div className="flex items-center gap-1">
+              <h1 className="text-3xl font-bold">
+                <span className="text-primary">Medi</span>
+                <span className="text-black">Pharm</span>
+              </h1>
+
+              <img
+                src={HealthCross}
+                alt="Medical cross"
+                className="-mt-6 h-7 w-7"
+              />
+            </div>
           </div>
 
           {/* Heading */}
@@ -108,7 +174,11 @@ function PharmacyLogin() {
           </div>
 
           {/* Login Form */}
-          <form onSubmit={handleSubmit} className="mt-14 space-y-6">
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="mt-14 space-y-6"
+          >
 
             {/* Email */}
             <div>
@@ -127,12 +197,25 @@ function PharmacyLogin() {
 
                 <input
                   id="email"
+                  name="email"
                   type="email"
+                  value={formData.email}
+                  onChange={handleChange}
                   placeholder="Enter your email address"
-                  required
-                  className="h-[46px] w-full rounded-md border border-input-border bg-white pl-11 pr-4 text-sm text-body-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+                  aria-invalid={!!errors.email}
+                  className={`h-[46px] w-full rounded-md border bg-white pl-11 pr-4 text-sm text-body-text outline-none transition focus:ring-2 focus:ring-primary/15 ${
+                    errors.email
+                      ? "border-danger focus:border-danger"
+                      : "border-input-border focus:border-primary"
+                  }`}
                 />
               </div>
+
+              {errors.email && (
+                <p className="mt-1.5 text-xs text-danger">
+                  {errors.email}
+                </p>
+              )}
             </div>
 
             {/* Password */}
@@ -152,24 +235,38 @@ function PharmacyLogin() {
 
                 <input
                   id="password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
+                  value={formData.password}
+                  onChange={handleChange}
                   placeholder="Enter your password"
-                  required
-                  className="h-[46px] w-full rounded-md border border-input-border bg-white pl-11 pr-12 text-sm text-body-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
+                  aria-invalid={!!errors.password}
+                  className={`h-[46px] w-full rounded-md border bg-white pl-11 pr-12 text-sm text-body-text outline-none transition focus:ring-2 focus:ring-primary/15 ${
+                    errors.password
+                      ? "border-danger focus:border-danger"
+                      : "border-input-border focus:border-primary"
+                  }`}
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-body-text"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>
               </div>
+
+              {errors.password && (
+                <p className="mt-1.5 text-xs text-danger">
+                  {errors.password}
+                </p>
+              )}
             </div>
 
             {/* Remember Me / Forgot Password */}
-            <div className="flex items-center justify-between -mt-3">
+            <div className="-mt-3 flex items-center justify-between">
               <label className="flex cursor-pointer items-center gap-2 text-sm text-body-text">
                 <input
                   type="checkbox"
