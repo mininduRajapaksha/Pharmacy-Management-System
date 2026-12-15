@@ -52,7 +52,26 @@ const fallbackData = {
       value: "$186,420",
       inventory: [["Amoxicillin 500mg", "Antibiotic", 18, "Low stock"], ["Paracetamol 500mg", "Pain relief", 200, "Expiring soon"], ["Metformin 500mg", "Diabetes", 24, "Low stock"], ["Cetirizine 10mg", "Allergy", 31, "Healthy"], ["Omeprazole 20mg", "Gastro", 35, "Low stock"]],
     },
+    purchases: [
+      ["PO-0031", "MediCore Distributors", "15 Dec 2026", "5", "$8,420", "Received"],
+      ["PO-0030", "HealthPlus Suppliers", "12 Dec 2026", "8", "$12,860", "Received"],
+      ["PO-0029", "MediCore Distributors", "08 Dec 2026", "4", "$5,240", "Pending"],
+      ["PO-0028", "Lanka Pharma", "04 Dec 2026", "12", "$18,920", "Received"],
+    ],
+    returns: [
+      ["RF-0204", "SL-1042", "Nimal Perera", "15 Dec 2026", "Damaged packaging", "$45.00", "Refunded"],
+      ["RF-0203", "SL-1030", "Amaya Fernando", "12 Dec 2026", "Wrong medicine", "$28.50", "Refunded"],
+      ["RF-0202", "SL-0998", "Nimal Perera", "09 Dec 2026", "Customer request", "$16.00", "Pending"],
+    ],
   },
+  audit: [
+    { id: "AUD-1042", date: "15 Dec 2026, 10:42 AM", user: "Admin", action: "Updated medicine", target: "Amoxicillin 500mg", category: "Inventory", result: "Success" },
+    { id: "AUD-1041", date: "15 Dec 2026, 10:18 AM", user: "Nimal Perera", action: "Completed sale", target: "Sale #SL-1042", category: "Sales", result: "Success" },
+    { id: "AUD-1040", date: "15 Dec 2026, 09:56 AM", user: "Amaya Fernando", action: "Registered employee", target: "Dinithi Jayawardena", category: "Users", result: "Success" },
+    { id: "AUD-1039", date: "14 Dec 2026, 04:22 PM", user: "Admin", action: "Changed system setting", target: "Receipt printer", category: "Settings", result: "Success" },
+    { id: "AUD-1038", date: "14 Dec 2026, 02:08 PM", user: "Kasun Wijesinghe", action: "Failed login attempt", target: "Authentication", category: "Security", result: "Failed" },
+    { id: "AUD-1037", date: "14 Dec 2026, 11:34 AM", user: "Tharushi Silva", action: "Received purchase order", target: "PO-0031", category: "Purchases", result: "Success" },
+  ],
 };
 
 export async function fetchPharmacyData(path, fallback) {
@@ -71,4 +90,5 @@ export async function fetchPharmacyData(path, fallback) {
 export const getDashboardData = () => fetchPharmacyData("/dashboard/summary", fallbackData.dashboard);
 export const getEmployees = () => fetchPharmacyData("/employees", fallbackData.employees);
 export const getReports = () => fetchPharmacyData("/reports", fallbackData.reports);
+export const getAuditLogs = () => fetchPharmacyData("/audit-logs", fallbackData.audit);
 
