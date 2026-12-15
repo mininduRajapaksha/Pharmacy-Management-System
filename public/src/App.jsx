@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
 
+import PharmacyLogin from "./pages/PharmacyLogin";
 import PharmacyMainLayout from "./layouts/MainLayout/PharmacyMainLayout";
 
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
@@ -9,10 +10,13 @@ function App() {
   return (
     <Router>
       <Routes>
+
+        <Route path="/login" element={<PharmacyLogin/>} />
+
         {/* Pharmacy Admin Layout */}
         <Route element={<PharmacyMainLayout />}>
           {/* Default Route */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
 
           {/* Admin Pages */}
           <Route path="/dashboard" element={<PharmacyDashboard />} />
@@ -20,7 +24,7 @@ function App() {
         </Route>
 
         {/* Fallback Route */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>
   );
