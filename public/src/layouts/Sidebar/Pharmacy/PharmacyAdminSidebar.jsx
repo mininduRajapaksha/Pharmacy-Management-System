@@ -17,8 +17,9 @@ import {
   Settings,
   CircleUserRound,
   LogOut,
-  Plus,
 } from "lucide-react";
+
+import HealthCross from "../../../assets/icons/HealthCross.svg"
 
 const navigationSections = [
   {
@@ -124,10 +125,10 @@ export default function PharmacyAdminSidebar() {
               Pharm
             </span>
 
-            <Plus
-              size={23}
-              strokeWidth={2.5}
-              className="-ml-0.5 -mt-3 text-primary"
+            <img
+              src={HealthCross}
+              alt="Medical cross"
+              className="-ml-0.5 -mt-4 h-6 w-6"
             />
           </div>
 
