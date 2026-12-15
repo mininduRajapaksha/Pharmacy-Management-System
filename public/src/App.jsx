@@ -4,6 +4,8 @@ import PharmacyMainLayout from "./layouts/MainLayout/PharmacyMainLayout";
 
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
+import PharmacyEmployees from "./pages/admin/PharmacyEmployees";
+import PharmacyReports from "./pages/admin/PharmacyReports";
 
 function App() {
   return (
@@ -17,6 +19,10 @@ function App() {
           {/* Admin Pages */}
           <Route path="/dashboard" element={<PharmacyDashboard />} />
           <Route path="/medicines" element={<PharmacyMedicines />} />
+          <Route path="/employees" element={<PharmacyEmployees />} />
+          <Route path="/reports" element={<PharmacyReports />} />
+          <Route path="/sales" element={<PharmacyReports />} />
+          <Route path="/inventory" element={<PharmacyReports />} />
         </Route>
 
         {/* Fallback Route */}
