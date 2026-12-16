@@ -8,6 +8,7 @@ import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyUsers from "./pages/admin/PharmacyUsers";
 import PharmacyCategories from "./pages/shared/PharmacyCategories";
+import PharmacySystemSettings from "./pages/admin/PharmacySystemSettings";
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
           <Route path="/medicines" element={<PharmacyMedicines />} />
           <Route path="/users" element={<PharmacyUsers/>}/>
           <Route path="categories" element={<PharmacyCategories/>} />
+          <Route path="settings" element={<PharmacySystemSettings/>} />
         </Route>
 
         {/* Fallback Route */}
