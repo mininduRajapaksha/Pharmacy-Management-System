@@ -26,7 +26,7 @@ export default function PharmacyReports() {
   useEffect(() => { getReports().then(setReports); }, []);
   const inventoryRows = useMemo(() => {
     if (!reports) return [];
-    return reports.inventory.inventory.filter(([name, category, quantity, state]) => (inventoryFilter === "All statuses" || state === inventoryFilter) && `${name} ${category}`.toLowerCase().includes(search.toLowerCase()));
+    return reports.inventory.inventory.filter(([name, category, , state]) => (inventoryFilter === "All statuses" || state === inventoryFilter) && `${name} ${category}`.toLowerCase().includes(search.toLowerCase()));
   }, [reports, inventoryFilter, search]);
   if (!reports) return <div className="flex min-h-[420px] items-center justify-center text-sm text-muted"><RefreshCw className="mr-2 animate-spin" size={18} />Loading reports...</div>;
   const { sales, inventory } = reports;
