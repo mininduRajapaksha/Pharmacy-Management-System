@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
   Bell,
@@ -11,15 +11,20 @@ import {
   AlertTriangle,
   Clock,
   CheckCircle,
+  Search,
 } from "lucide-react";
 
 // Page titles
 const pageNames = {
   dashboard: "Dashboard",
-  medicines: "Medicines",
+  batches: "Batch Management",
+  "expiry-monitoring": "Expiry Monitoring",
   inventory: "Inventory",
+  "stock-levels": "Inventory",
   pos: "POS",
   purchases: "Purchases",
+  "stock-receiving": "Purchases",
+  alerts: "Alerts Dashboard",
   suppliers: "Suppliers",
   sales: "Sales",
   prescriptions: "Prescriptions",
@@ -71,6 +76,7 @@ const initialNotifications = [
 
 export default function PharmacyNavbar() {
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -86,6 +92,13 @@ export default function PharmacyNavbar() {
     .pop();
 
   const pageTitle = pageNames[currentPath] || "Dashboard";
+  const breadcrumb = currentPath === "batches"
+    ? "Batches"
+    : currentPath === "expiry-monitoring"
+      ? "Batches / Expiry Monitoring"
+    : currentPath === "stock-receiving"
+      ? "Purchases / Stock Receiving"
+      : pageTitle;
 
   // Calculate unread notifications
   const unreadCount = notifications.filter(
@@ -146,24 +159,38 @@ export default function PharmacyNavbar() {
   };
 
   return (
-    <header className="fixed left-[250px] right-0 top-0 z-30 flex h-[70px] items-center justify-between border-b border-divider bg-white px-8">
+    <header className={`pharmacy-topbar${currentPath === "alerts" ? " pharmacy-topbar-alerts" : ""}`}>
 
       {/* Page Title and Breadcrumb */}
-      <div>
-        <h1 className="text-page-title font-semibold text-body-text">
+      <div className="topbar-page-label">
+        <h1>
           {pageTitle}
         </h1>
 
-        <p className="mt-0.5 text-[12px] text-muted">
-          Pharmacy / {pageTitle}
-        </p>
+        {currentPath !== "alerts" && <p>{breadcrumb}</p>}
       </div>
 
       {/* Right Section */}
-      <div className="flex h-full items-center">
+      <div className="topbar-actions">
+        {currentPath === "alerts" && (
+          <label className="topbar-search">
+            <Search size={14} />
+            <input
+              aria-label="Search alerts and medicines"
+              placeholder="Search alerts, medicines..."
+              value={searchParams.get("q") || ""}
+              onChange={(event) => {
+                const next = new URLSearchParams(searchParams);
+                if (event.target.value) next.set("q", event.target.value);
+                else next.delete("q");
+                setSearchParams(next, { replace: true });
+              }}
+            />
+          </label>
+        )}
 
         {/* Notifications */}
-        <div className="relative flex h-full items-center border-r border-divider pr-7">
+        <div className="topbar-notifications">
 
           <button
             type="button"
@@ -300,7 +327,7 @@ export default function PharmacyNavbar() {
         </div>
 
         {/* Admin Profile */}
-        <div className="relative flex h-full items-center pl-6">
+        <div className="topbar-user">
 
           <button
             type="button"

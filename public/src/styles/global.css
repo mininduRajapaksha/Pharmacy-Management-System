@@ -24,3 +24,54 @@ button {
 button:disabled {
   cursor: not-allowed;
 }
+
+@media (max-width: 760px) {
+  aside.fixed {
+    width: 62px;
+  }
+
+  aside.fixed > div:first-child {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  aside.fixed > div:first-child > div {
+    width: 25px;
+    overflow: hidden;
+  }
+
+  aside.fixed > div:first-child span,
+  aside.fixed > div:first-child p,
+  aside.fixed nav h3,
+  aside.fixed nav a span {
+    display: none;
+  }
+
+  aside.fixed nav {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  aside.fixed nav a {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  aside.fixed > div:last-child {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  aside.fixed > div:last-child button {
+    font-size: 0;
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  header.fixed.left-\[250px\] {
+    left: 62px;
+  }
+}

@@ -11,14 +11,14 @@ export default function PharmacyMainLayout() {
       <PharmacyAdminSidebar />
 
       {/* Main Content Area */}
-      <div className="ml-[250px] min-h-screen">
+      <div className="main-content">
 
         {/* Shared Pharmacy Navbar */}
         <PharmacyNavbar />
 
         {/* Page Content */}
-        <main className="pt-[70px]">
-          <div className="p-6">
+        <main className="main-page">
+          <div className="main-page-inner">
             <Outlet />
           </div>
         </main>

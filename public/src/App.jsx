@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-d
 import PharmacyMainLayout from "./layouts/MainLayout/PharmacyMainLayout";
 
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
-import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
+import InventoryWorkspace from "./pages/inventory/InventoryWorkspace";
 
 function App() {
   return (
@@ -16,7 +16,15 @@ function App() {
 
           {/* Admin Pages */}
           <Route path="/dashboard" element={<PharmacyDashboard />} />
-          <Route path="/medicines" element={<PharmacyMedicines />} />
+          <Route path="/medicines" element={<Navigate to="/inventory" replace />} />
+          <Route path="/batches" element={<InventoryWorkspace />} />
+          <Route path="/expiry-monitoring" element={<InventoryWorkspace />} />
+          <Route path="/inventory" element={<InventoryWorkspace />} />
+          <Route path="/stock-levels" element={<Navigate to="/inventory#movements" replace />} />
+          <Route path="/suppliers" element={<InventoryWorkspace />} />
+          <Route path="/purchases" element={<InventoryWorkspace />} />
+          <Route path="/stock-receiving" element={<InventoryWorkspace />} />
+          <Route path="/alerts" element={<InventoryWorkspace />} />
         </Route>
 
         {/* Fallback Route */}
