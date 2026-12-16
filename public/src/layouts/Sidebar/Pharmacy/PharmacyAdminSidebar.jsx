@@ -185,18 +185,18 @@ export default function PharmacyAdminSidebar() {
       <div className="shrink-0 border-t border-divider px-[10px] py-5">
         <button
           type="button"
-          className="flex h-10 w-full items-center gap-3 rounded-lg px-6 text-[15px] font-medium text-body-text transition-colors hover:bg-app-background"
+          className="flex h-10 w-full items-center gap-3 rounded-lg px-6 font-sans text-[15px] leading-5 font-medium text-body-text transition-colors hover:bg-app-background"
         >
           <CircleUserRound size={19} strokeWidth={2} />
-          My Profile
+          <span>My Profile</span>
         </button>
 
         <button
           type="button"
-          className="mt-2 flex h-10 w-full items-center gap-3 rounded-lg px-6 text-[15px] font-medium text-body-text transition-colors hover:bg-danger-light hover:text-danger"
+          className="mt-2 flex h-10 w-full items-center gap-3 rounded-lg px-6 font-sans text-[15px] leading-5 font-medium text-body-text transition-colors hover:bg-danger-light hover:text-danger"
         >
           <LogOut size={19} strokeWidth={2} />
-          Sign Out
+          <span>Sign Out</span>
         </button>
       </div>
     </aside>

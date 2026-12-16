@@ -228,14 +228,16 @@ export default function PharmacyNavbar() {
               setShowNotifications(!showNotifications);
               setShowProfile(false);
             }}
-            aria-label="Notifications"
+            aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
             aria-expanded={showNotifications}
             className="relative rounded-full p-2 text-body-text transition-colors hover:bg-app-background"
           >
             <Bell size={23} strokeWidth={1.8} />
 
             {unreadCount > 0 && (
-              <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-danger" />
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-[10px] font-semibold leading-none text-white">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
             )}
           </button>
 
