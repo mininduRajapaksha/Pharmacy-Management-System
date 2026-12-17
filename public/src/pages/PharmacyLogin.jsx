@@ -1,5 +1,12 @@
+
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+
 import {
   Mail,
   LockKeyhole,
@@ -8,12 +15,20 @@ import {
   Check,
 } from "lucide-react";
 
+import { useAuth } from "../context/PharmacyAuthContext";
+
 import HealthCross from "../assets/icons/HealthCross.svg";
 import PharmacyBackground from "../assets/images/pharmacy-login.jpg";
 
 function PharmacyLogin() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const { login, isAuthenticated, loading } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [authError, setAuthError] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
@@ -22,7 +37,21 @@ function PharmacyLogin() {
 
   const [errors, setErrors] = useState({});
 
-  // Handle input changes
+  // Wait until the existing session has been checked.
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-app-background">
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-primary-light border-t-primary" />
+      </div>
+    );
+  }
+
+  // Redirect already authenticated users.
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // Handle input changes.
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -35,9 +64,11 @@ function PharmacyLogin() {
       ...prev,
       [name]: "",
     }));
+
+    setAuthError("");
   };
 
-  // Validate form
+  // Validate form.
   const validateForm = () => {
     const newErrors = {};
 
@@ -58,19 +89,32 @@ function PharmacyLogin() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Handle form submission
+  // Handle form submission.
   const handleSubmit = (e) => {
     e.preventDefault();
+    setAuthError("");
 
     if (!validateForm()) {
       return;
     }
 
-    // Backend authentication will be implemented later.
-    console.log("Login form is valid:", {
-      ...formData,
-      rememberMe,
-    });
+    // Authenticate using PharmacyAuthContext.
+    const result = login(
+      formData.email,
+      formData.password,
+      rememberMe
+    );
+
+    if (!result.success) {
+      setAuthError(result.message);
+      return;
+    }
+
+    // Redirect to the originally requested page or Dashboard.
+    const destination =
+      location.state?.from?.pathname || "/dashboard";
+
+    navigate(destination, { replace: true });
   };
 
   return (
@@ -180,6 +224,16 @@ function PharmacyLogin() {
             className="mt-14 space-y-6"
           >
 
+            {/* Authentication Error */}
+            {authError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-danger/20 bg-danger-light px-4 py-3 text-sm text-danger"
+              >
+                {authError}
+              </div>
+            )}
+
             {/* Email */}
             <div>
               <label
@@ -203,6 +257,7 @@ function PharmacyLogin() {
                   onChange={handleChange}
                   placeholder="Enter your email address"
                   aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "email-error" : undefined}
                   className={`h-[46px] w-full rounded-md border bg-white pl-11 pr-4 text-sm text-body-text outline-none transition focus:ring-2 focus:ring-primary/15 ${
                     errors.email
                       ? "border-danger focus:border-danger"
@@ -212,7 +267,7 @@ function PharmacyLogin() {
               </div>
 
               {errors.email && (
-                <p className="mt-1.5 text-xs text-danger">
+                <p id="email-error" className="mt-1.5 text-xs text-danger">
                   {errors.email}
                 </p>
               )}
@@ -241,6 +296,9 @@ function PharmacyLogin() {
                   onChange={handleChange}
                   placeholder="Enter your password"
                   aria-invalid={!!errors.password}
+                  aria-describedby={
+                    errors.password ? "password-error" : undefined
+                  }
                   className={`h-[46px] w-full rounded-md border bg-white pl-11 pr-12 text-sm text-body-text outline-none transition focus:ring-2 focus:ring-primary/15 ${
                     errors.password
                       ? "border-danger focus:border-danger"
@@ -259,7 +317,7 @@ function PharmacyLogin() {
               </div>
 
               {errors.password && (
-                <p className="mt-1.5 text-xs text-danger">
+                <p id="password-error" className="mt-1.5 text-xs text-danger">
                   {errors.password}
                 </p>
               )}
