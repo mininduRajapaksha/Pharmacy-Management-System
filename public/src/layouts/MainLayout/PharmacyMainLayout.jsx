@@ -1,14 +1,21 @@
+
 import { Outlet } from "react-router-dom";
 
 import PharmacyAdminSidebar from "../Sidebar/Pharmacy/PharmacyAdminSidebar";
+import PharmacyManagerSidebar from "../Sidebar/Pharmacy/PharmacyManagerSidebar";
 import PharmacyNavbar from "../Navbar/PharmacyNavbar";
 
-export default function PharmacyMainLayout() {
+export default function PharmacyMainLayout({ role = "admin" }) {
+  const Sidebar =
+    role === "manager"
+      ? PharmacyManagerSidebar
+      : PharmacyAdminSidebar;
+
   return (
     <div className="min-h-screen bg-app-background">
 
-      {/* Pharmacy Admin Sidebar */}
-      <PharmacyAdminSidebar />
+      {/* Role-based Sidebar */}
+      <Sidebar />
 
       {/* Main Content Area */}
       <div className="ml-[250px] min-h-screen">
