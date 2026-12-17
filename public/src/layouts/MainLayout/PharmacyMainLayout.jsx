@@ -1,13 +1,16 @@
-
 import { Outlet } from "react-router-dom";
 
 import PharmacyAdminSidebar from "../Sidebar/Pharmacy/PharmacyAdminSidebar";
 import PharmacyManagerSidebar from "../Sidebar/Pharmacy/PharmacyManagerSidebar";
 import PharmacyNavbar from "../Navbar/PharmacyNavbar";
 
-export default function PharmacyMainLayout({ role = "admin" }) {
+import { useAuth } from "../../context/PharmacyAuthContext";
+
+export default function PharmacyMainLayout() {
+  const { user } = useAuth();
+
   const Sidebar =
-    role === "manager"
+    user?.role === "manager"
       ? PharmacyManagerSidebar
       : PharmacyAdminSidebar;
 
