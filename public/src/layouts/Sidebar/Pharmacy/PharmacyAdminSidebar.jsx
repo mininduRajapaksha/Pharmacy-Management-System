@@ -1,5 +1,5 @@
-import { NavLink, useLocation } from "react-router-dom";
-
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../context/PharmacyAuthContext";
 import {
   LayoutDashboard,
   Pill,
@@ -112,6 +112,8 @@ const navigationSections = [
 
 export default function PharmacyAdminSidebar() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 flex w-[250px] flex-col border-r border-divider bg-white">
@@ -183,16 +185,20 @@ export default function PharmacyAdminSidebar() {
 
       {/* Bottom Navigation */}
       <div className="shrink-0 border-t border-divider px-[10px] py-5">
-        <button
-          type="button"
-          className="flex h-10 w-full items-center gap-3 rounded-lg px-6 font-sans text-[15px] leading-5 font-medium text-body-text transition-colors hover:bg-app-background"
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `flex h-10 w-full items-center gap-3 rounded-lg px-6 font-sans text-[15px] leading-5 font-medium transition-colors ${isActive ? "bg-primary text-white" : "text-body-text hover:bg-app-background"}`}
         >
           <CircleUserRound size={19} strokeWidth={2} />
           <span>My Profile</span>
-        </button>
+        </NavLink>
 
         <button
           type="button"
+          onClick={() => {
+            logout();
+            navigate("/login", { replace: true });
+          }}
           className="mt-2 flex h-10 w-full items-center gap-3 rounded-lg px-6 font-sans text-[15px] leading-5 font-medium text-body-text transition-colors hover:bg-danger-light hover:text-danger"
         >
           <LogOut size={19} strokeWidth={2} />
