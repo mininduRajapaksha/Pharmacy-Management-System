@@ -5,6 +5,8 @@ import {
   FolderCheck,
   FolderX,
   FolderOpen,
+  Ban,
+  Edit,
 } from "lucide-react";
 
 import Button from "../../components/common/Button";
@@ -569,6 +571,7 @@ function PharmacyCategories() {
           <div className="flex flex-wrap justify-between gap-3">
             <Button
               variant="danger"
+              icon={<Ban />}
               disabled={viewCategory?.activeMedicineCount > 0}
               onClick={() => setDeleteCategory(viewCategory)}
             >
@@ -585,6 +588,7 @@ function PharmacyCategories() {
 
               <Button
                 variant="primary"
+                icon={<Edit />}
                 onClick={() => {
                   const category = viewCategory;
                   setViewCategory(null);

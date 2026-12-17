@@ -7,7 +7,7 @@ import {
   CheckCircle,
   Ban,
   Layers,
-  Eye,
+  Edit,
 } from "lucide-react";
 
 import SearchBar from "../../components/common/SearchBar";
@@ -817,7 +817,7 @@ export default function PharmacyMedicines() {
               </Button>
 
               <Button
-                icon={<Eye />}
+                icon={<Edit />}
                 onClick={() => openEditModal(viewMedicine)}
               >
                 Edit Medicine
