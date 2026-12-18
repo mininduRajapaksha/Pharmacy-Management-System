@@ -1,7 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { Archive, Barcode, CheckCircle2, ClipboardList } from "lucide-react";
-import { Badge, Button, PageIntro, Panel, StatCards, Table } from "../components/InventoryUI.jsx";
-import { getTodayString } from "../inventoryData.js";
+import { PharmacyInventoryBadge, PharmacyInventoryButton, PharmacyInventoryPageIntro, PharmacyInventoryPanel, PharmacyInventoryStatCards, PharmacyInventoryTable } from "../components/PharmacyInventoryUI.jsx";
+import { getTodayString } from "../PharmacyInventoryData.js";
+import InputField from "../../../components/common/InputField";
+import Select from "../../../components/common/Select";
+import Textarea from "../../../components/common/Textarea";
 
 function createReceivingLines(order) {
   return order.items.map((item) => ({
@@ -17,7 +20,7 @@ function createReceivingLines(order) {
   }));
 }
 
-export default function StockReceivingPage({ data, selectedOrderNumber, onSelectOrder, onReceive, notify }) {
+export default function PharmacyInventoryStockReceivingPage({ data, selectedOrderNumber, onSelectOrder, onReceive, notify }) {
   const eligibleOrders = data.orders.filter((order) => ["Approved", "Partially Received"].includes(order.status));
   const selectedOrder = eligibleOrders.find((order) => order.number === selectedOrderNumber) || eligibleOrders[0] || null;
   const [lines, setLines] = useState(() => selectedOrder ? createReceivingLines(selectedOrder) : []);
@@ -119,57 +122,58 @@ export default function StockReceivingPage({ data, selectedOrderNumber, onSelect
 
   return (
     <>
-      <PageIntro title="Stock Receiving & Batch Verification" subtitle="Verify incoming deliveries against approved purchase orders and record received quantities, batch numbers, and expiry dates." actions={<Button icon={Barcode} onClick={() => barcodeRef.current?.focus()}>Scan Delivery Barcode</Button>} />
-      <StatCards stats={stats} />
-      <Panel className="receiving-panel">
-        <div className="receiving-header">
-          <div className="receiving-heading-fields">
-            <label><span>Purchase Order</span><select aria-label="Purchase order to receive" value={selectedOrder?.number || ""} onChange={(event) => onSelectOrder(event.target.value)} disabled={!eligibleOrders.length}>{eligibleOrders.length ? eligibleOrders.map((order) => <option key={order.number} value={order.number}>{order.number} — {order.supplier}</option>) : <option value="">No approved orders</option>}</select></label>
-            <div className="receiving-title">{selectedOrder?.supplier || "No supplier selected"}{selectedOrder && <Badge>{selectedOrder.status}</Badge>}</div>
+      <PharmacyInventoryPageIntro title="Stock Receiving & Batch Verification" subtitle="Verify incoming deliveries against approved purchase orders and record received quantities, batch numbers, and expiry dates." actions={<PharmacyInventoryButton icon={Barcode} onClick={() => barcodeRef.current?.focus()}>Scan Delivery Barcode</PharmacyInventoryButton>} />
+      <PharmacyInventoryStatCards stats={stats} />
+      <PharmacyInventoryPanel className="overflow-visible">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-divider p-4">
+          <div className="grid min-w-0 flex-1 gap-2 sm:min-w-48">
+            <Select label="Purchase Order" aria-label="Purchase order to receive" value={selectedOrder?.number || ""} onChange={onSelectOrder} disabled={!eligibleOrders.length} options={eligibleOrders.length ? eligibleOrders.map((order) => ({ value: order.number, label: `${order.number} — ${order.supplier}` })) : ["No approved orders"]} />
+            <div className="flex items-center gap-2 text-base font-semibold text-body-text">{selectedOrder?.supplier || "No supplier selected"}{selectedOrder && <PharmacyInventoryBadge>{selectedOrder.status}</PharmacyInventoryBadge>}</div>
             {selectedOrder && <p>Order date: {selectedOrder.date} <i>•</i> Expected: {selectedOrder.expectedDate}</p>}
           </div>
-          <div className="receiving-tools">
-            <input ref={barcodeRef} value={barcode} onChange={(event) => setBarcode(event.target.value)} onKeyDown={scanBarcode} aria-label="Scan or enter medicine code" placeholder="Manual barcode entry..." />
-            <label className="receiving-date"><span>Receiving Date</span><input type="date" value={receiptDate} max={getTodayString()} onChange={(event) => setReceiptDate(event.target.value)} /></label>
-            <Button variant={reviewing ? "success" : "primary"} onClick={reviewing ? confirm : review} disabled={!selectedOrder || !lines.length}>{reviewing ? "Confirm Receiving" : "Review Receiving"}</Button>
+          <div className="flex flex-wrap items-end gap-2">
+            <input ref={barcodeRef} className="h-10 min-w-48 rounded-md border border-input-border bg-app-background px-3 font-mono text-sm text-body-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" value={barcode} onChange={(event) => setBarcode(event.target.value)} onKeyDown={scanBarcode} aria-label="Scan or enter medicine code" placeholder="Manual barcode entry..." />
+            <InputField label="Receiving Date" className="min-w-36" type="date" value={receiptDate} max={getTodayString()} onChange={setReceiptDate} />
+            <PharmacyInventoryButton variant={reviewing ? "success" : "primary"} onClick={reviewing ? confirm : review} disabled={!selectedOrder || !lines.length}>{reviewing ? "Confirm Receiving" : "Review Receiving"}</PharmacyInventoryButton>
           </div>
         </div>
         {selectedOrder ? (
           <>
-            <div className="table-scroll">
-              <table className="data-table receiving-table">
-                <thead><tr><th>MEDICINE</th><th>REMAINING ORDER</th><th>RECEIVED</th><th>DAMAGED</th><th>BATCH NUMBER</th><th>MFG DATE</th><th>EXPIRY DATE</th><th>UNIT PRICE</th></tr></thead>
-                <tbody>{lines.map((line, index) => <tr id={`receive-line-${index}`} key={line.medicineCode}>
-                  <td><strong>{line.medicine}</strong></td>
-                  <td className="muted-text">{line.ordered.toLocaleString()}</td>
-                  <td><input aria-label={`${line.medicine} quantity received`} type="number" min="0" max={line.ordered} value={line.quantity} onChange={(event) => updateLine(index, "quantity", event.target.value)} /></td>
-                  <td><input aria-label={`${line.medicine} damaged quantity`} type="number" min="0" max={Number(line.quantity) || 0} value={line.damaged} onChange={(event) => updateLine(index, "damaged", event.target.value)} /></td>
-                  <td><input aria-label={`${line.medicine} batch number`} value={line.batch} onChange={(event) => updateLine(index, "batch", event.target.value)} /></td>
-                  <td><input aria-label={`${line.medicine} manufacturing date`} type="date" value={line.manufactured} onChange={(event) => updateLine(index, "manufactured", event.target.value)} /></td>
-                  <td><input aria-label={`${line.medicine} expiry date`} type="date" value={line.expiry} onChange={(event) => updateLine(index, "expiry", event.target.value)} /></td>
-                  <td>LKR {Number(line.price).toFixed(2)}</td>
-                </tr>)}</tbody>
-              </table>
-            </div>
-            <div className="receiving-notes">
-              <label><span>Receiving Notes</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Optional notes..." /></label>
+            <PharmacyInventoryTable
+              columns={[
+                { key: "medicine", label: "MEDICINE", render: (line) => <strong>{line.medicine}</strong> },
+                { key: "ordered", label: "REMAINING ORDER", render: (line) => <span className="text-muted">{line.ordered.toLocaleString()}</span> },
+                { key: "quantity", label: "RECEIVED", render: (line, index) => <InputField aria-label={`${line.medicine} quantity received`} type="number" min="0" max={line.ordered} value={line.quantity} onChange={(value) => updateLine(index, "quantity", value)} className="min-w-24" /> },
+                { key: "damaged", label: "DAMAGED", render: (line, index) => <InputField aria-label={`${line.medicine} damaged quantity`} type="number" min="0" max={Number(line.quantity) || 0} value={line.damaged} onChange={(value) => updateLine(index, "damaged", value)} className="min-w-24" /> },
+                { key: "batch", label: "BATCH NUMBER", render: (line, index) => <InputField aria-label={`${line.medicine} batch number`} value={line.batch} onChange={(value) => updateLine(index, "batch", value)} className="min-w-32" /> },
+                { key: "manufactured", label: "MFG DATE", render: (line, index) => <InputField aria-label={`${line.medicine} manufacturing date`} type="date" value={line.manufactured} onChange={(value) => updateLine(index, "manufactured", value)} className="min-w-40" /> },
+                { key: "expiry", label: "EXPIRY DATE", render: (line, index) => <InputField aria-label={`${line.medicine} expiry date`} type="date" value={line.expiry} onChange={(value) => updateLine(index, "expiry", value)} className="min-w-40" /> },
+                { key: "price", label: "UNIT PRICE", render: (line) => `LKR ${Number(line.price).toFixed(2)}` },
+              ]}
+              rows={lines}
+              emptyText="No items are waiting to be received."
+            />
+            <div className="flex flex-col gap-4 p-4 md:flex-row md:items-end md:justify-between">
+              <Textarea className="flex-1" label="Receiving Notes" value={notes} onChange={setNotes} placeholder="Optional notes..." rows={2} />
               <span>Accepted units: <strong>{totalAccepted.toLocaleString()}</strong></span>
             </div>
           </>
-        ) : <p className="empty-alert">Create and approve a purchase order before receiving stock.</p>}
-        {(error || reviewing) && <div className={`receiving-feedback ${error ? "feedback-error" : ""}`} role={error ? "alert" : "status"}>{error || "Review complete. Confirm receiving to add accepted stock to inventory."}</div>}
-      </Panel>
-      <Panel title="Receiving History">
-        <Table columns={[
-          { key: "receiptNumber", label: "RECEIPT NUMBER", render: (row) => <strong className="mono">{row.receiptNumber}</strong> },
+        ) : <p className="p-4 text-sm text-muted">Create and approve a purchase order before receiving stock.</p>}
+        {(error || reviewing) && <div className={`border-t border-divider px-4 py-3 text-sm ${error ? "bg-danger-light text-danger" : "bg-success/10 text-success"}`} role={error ? "alert" : "status"}>{error || "Review complete. Confirm receiving to add accepted stock to inventory."}</div>}
+      </PharmacyInventoryPanel>
+      <PharmacyInventoryPanel title="Receiving History">
+        <PharmacyInventoryTable columns={[
+          { key: "receiptNumber", label: "RECEIPT NUMBER", render: (row) => <strong className="font-mono text-xs font-medium text-body-text">{row.receiptNumber}</strong> },
           { key: "orderNumber", label: "PURCHASE ORDER" },
           { key: "supplier", label: "SUPPLIER" },
           { key: "date", label: "RECEIVING DATE" },
           { key: "acceptedQuantity", label: "ACCEPTED UNITS", render: (row) => row.acceptedQuantity.toLocaleString() },
           { key: "damagedQuantity", label: "DAMAGED UNITS", render: (row) => row.damagedQuantity.toLocaleString() },
-          { key: "status", label: "STATUS", render: (row) => <Badge>{row.status}</Badge> },
+          { key: "status", label: "STATUS", render: (row) => <PharmacyInventoryBadge>{row.status}</PharmacyInventoryBadge> },
         ]} rows={historyRows} emptyText="Confirmed stock receipts will appear here." />
-      </Panel>
+      </PharmacyInventoryPanel>
     </>
   );
 }
+
+

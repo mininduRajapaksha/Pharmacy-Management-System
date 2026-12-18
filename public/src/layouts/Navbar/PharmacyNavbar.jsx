@@ -1,30 +1,31 @@
-import { useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import {
   Bell,
   ChevronDown,
   UserRound,
-  Settings,
   LogOut,
   X,
   AlertTriangle,
   Clock,
   CheckCircle,
-  Search,
 } from "lucide-react";
+
+import { useAuth } from "../../context/PharmacyAuthContext";
 
 // Page titles
 const pageNames = {
   dashboard: "Dashboard",
-  batches: "Batch Management",
+  medicines: "Medicines",
+  categories: "Categories",
+  batches: "Batches & Expiry",
   "expiry-monitoring": "Expiry Monitoring",
   inventory: "Inventory",
-  "stock-levels": "Inventory",
+  alerts: "Alerts",
   pos: "POS",
   purchases: "Purchases",
-  "stock-receiving": "Purchases",
-  alerts: "Alerts Dashboard",
   suppliers: "Suppliers",
   sales: "Sales",
   prescriptions: "Prescriptions",
@@ -35,6 +36,32 @@ const pageNames = {
   "audit-log": "Audit Log",
   settings: "System Settings",
   profile: "My Profile",
+};
+
+// Sidebar section names for breadcrumbs
+const breadcrumbSections = {
+  dashboard: "Overview",
+
+  medicines: "Pharmacy",
+  categories: "Pharmacy",
+  batches: "Pharmacy",
+  "expiry-monitoring": "Pharmacy",
+  inventory: "Pharmacy",
+  alerts: "Pharmacy",
+  pos: "Pharmacy",
+  purchases: "Pharmacy",
+  suppliers: "Pharmacy",
+  sales: "Pharmacy",
+  prescriptions: "Pharmacy",
+  customers: "Pharmacy",
+
+  employees: "Administration",
+  users: "Administration",
+  reports: "Administration",
+  "audit-log": "Administration",
+  settings: "Administration",
+
+  profile: "Administration",
 };
 
 // Sample notification data
@@ -74,9 +101,36 @@ const initialNotifications = [
   },
 ];
 
+// Generate initials from user's name
+const getUserInitials = (name) => {
+  if (!name) return "U";
+
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+};
+
+// Format role name if designation is unavailable
+const getRoleLabel = (user) => {
+  if (user?.designation) {
+    return user.designation;
+  }
+
+  if (user?.role) {
+    return user.role.charAt(0).toUpperCase() + user.role.slice(1);
+  }
+
+  return "User";
+};
+
 export default function PharmacyNavbar() {
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const { user, logout } = useAuth();
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -85,6 +139,10 @@ export default function PharmacyNavbar() {
     initialNotifications
   );
 
+  // References for outside-click detection
+  const notificationRef = useRef(null);
+  const profileRef = useRef(null);
+
   // Get current page
   const currentPath = location.pathname
     .split("/")
@@ -92,29 +150,49 @@ export default function PharmacyNavbar() {
     .pop();
 
   const pageTitle = pageNames[currentPath] || "Dashboard";
-  const breadcrumb = currentPath === "batches"
-    ? "Batches"
-    : currentPath === "expiry-monitoring"
-      ? "Batches / Expiry Monitoring"
-    : currentPath === "stock-receiving"
-      ? "Purchases / Stock Receiving"
-      : pageTitle;
+
+  // Get sidebar section for breadcrumb
+  const breadcrumbSection =
+    breadcrumbSections[currentPath] || "Overview";
 
   // Calculate unread notifications
   const unreadCount = notifications.filter(
     (notification) => notification.unread
   ).length;
 
-  // Mark individual notification as read
-  const markAsRead = (id) => {
-    setNotifications((previous) =>
-      previous.map((notification) =>
-        notification.id === id
-          ? { ...notification, unread: false }
-          : notification
-      )
-    );
-  };
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target)
+      ) {
+        setShowNotifications(false);
+      }
+
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target)
+      ) {
+        setShowProfile(false);
+      }
+    };
+
+    const handleEscapeKey = (event) => {
+      if (event.key === "Escape") {
+        setShowNotifications(false);
+        setShowProfile(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscapeKey);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscapeKey);
+    };
+  }, []);
 
   // Mark all notifications as read
   const markAllAsRead = () => {
@@ -124,6 +202,12 @@ export default function PharmacyNavbar() {
         unread: false,
       }))
     );
+  };
+
+  // Handle sign out
+  const handleSignOut = () => {
+    logout();
+    navigate("/login", { replace: true });
   };
 
   // Notification icons
@@ -159,53 +243,70 @@ export default function PharmacyNavbar() {
   };
 
   return (
-    <header className={`pharmacy-topbar${currentPath === "alerts" ? " pharmacy-topbar-alerts" : ""}`}>
+    <header className="fixed left-[250px] right-0 top-0 z-30 flex h-[70px] items-center justify-between border-b border-divider bg-white px-8">
 
       {/* Page Title and Breadcrumb */}
-      <div className="topbar-page-label">
-        <h1>
+      <div>
+        <h1 className="text-page-title font-semibold text-body-text">
           {pageTitle}
         </h1>
 
-        {currentPath !== "alerts" && <p>{breadcrumb}</p>}
+        <div className="mt-0.5 flex items-center gap-1.5 text-[12px]">
+
+          <span className="text-muted">
+            {breadcrumbSection}
+          </span>
+
+          <span className="text-muted">/</span>
+
+          {/* Categories Breadcrumb */}
+          {currentPath === "categories" ? (
+            <>
+              <Link
+                to="/medicines"
+                className="font-medium text-primary transition-colors hover:underline"
+              >
+                Medicines
+              </Link>
+
+              <span className="text-muted">/</span>
+
+              <span className="font-medium text-body-text">
+                Categories
+              </span>
+            </>
+          ) : (
+            <span className="font-medium text-body-text">
+              {pageTitle}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Right Section */}
-      <div className="topbar-actions">
-        {currentPath === "alerts" && (
-          <label className="topbar-search">
-            <Search size={14} />
-            <input
-              aria-label="Search alerts and medicines"
-              placeholder="Search alerts, medicines..."
-              value={searchParams.get("q") || ""}
-              onChange={(event) => {
-                const next = new URLSearchParams(searchParams);
-                if (event.target.value) next.set("q", event.target.value);
-                else next.delete("q");
-                setSearchParams(next, { replace: true });
-              }}
-            />
-          </label>
-        )}
+      <div className="flex h-full items-center">
 
         {/* Notifications */}
-        <div className="topbar-notifications">
-
+        <div
+          ref={notificationRef}
+          className="relative flex h-full items-center border-r border-divider pr-7"
+        >
           <button
             type="button"
             onClick={() => {
-              setShowNotifications(!showNotifications);
+              setShowNotifications((previous) => !previous);
               setShowProfile(false);
             }}
-            aria-label="Notifications"
+            aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
             aria-expanded={showNotifications}
             className="relative rounded-full p-2 text-body-text transition-colors hover:bg-app-background"
           >
             <Bell size={23} strokeWidth={1.8} />
 
             {unreadCount > 0 && (
-              <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-danger" />
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-[10px] font-semibold leading-none text-white">
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
             )}
           </button>
 
@@ -232,7 +333,7 @@ export default function PharmacyNavbar() {
                   <button
                     type="button"
                     onClick={markAllAsRead}
-                    className="text-[12px] font-medium text-primary hover:underline"
+                    className="text-[10px] font-medium text-primary hover:underline"
                   >
                     Mark all as read
                   </button>
@@ -261,7 +362,7 @@ export default function PharmacyNavbar() {
                       key={notification.id}
                       className={`border-b border-divider px-4 py-3 ${
                         notification.unread
-                          ? "bg-blue-100"
+                          ? "bg-blue-50"
                           : "bg-white"
                       }`}
                     >
@@ -293,17 +394,6 @@ export default function PharmacyNavbar() {
                               {notification.time}
                             </span>
 
-                            {notification.unread && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  markAsRead(notification.id)
-                                }
-                                className="text-[12px] font-medium text-primary hover:underline"
-                              >
-                                Mark as read
-                              </button>
-                            )}
                           </div>
 
                         </div>
@@ -326,31 +416,37 @@ export default function PharmacyNavbar() {
           )}
         </div>
 
-        {/* Admin Profile */}
-        <div className="topbar-user">
-
+        {/* Logged-in User Profile */}
+        <div
+          ref={profileRef}
+          className="relative flex h-full items-center pl-6"
+        >
           <button
             type="button"
             onClick={() => {
-              setShowProfile(!showProfile);
+              setShowProfile((previous) => !previous);
               setShowNotifications(false);
             }}
             aria-expanded={showProfile}
             className="flex items-center gap-3 rounded-lg px-1 py-2 transition-colors hover:bg-app-background"
           >
-            {/* Avatar */}
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-light text-[14px] font-semibold text-primary">
-              AM
+            {/* Dynamic Avatar */}
+            <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary-light text-[14px] font-semibold text-primary">
+              {user?.profileImage ? (
+                <img src={user.profileImage} alt="" className="h-full w-full object-cover" />
+              ) : (
+                getUserInitials(user?.name)
+              )}
             </div>
 
-            {/* User Details */}
+            {/* Dynamic User Details */}
             <div className="text-left">
               <p className="text-[14px] font-medium text-body-text">
-                Admin
+                {user?.name || "User"}
               </p>
 
               <p className="text-[12px] text-muted">
-                Administrator
+                {getRoleLabel(user)}
               </p>
             </div>
 
@@ -362,28 +458,39 @@ export default function PharmacyNavbar() {
 
           {/* Profile Dropdown */}
           {showProfile && (
-            <div className="absolute right-0 top-[60px] z-50 w-48 rounded-lg border border-divider bg-white py-2 shadow-xl">
+            <div className="absolute right-0 top-[60px] z-50 w-52 rounded-lg border border-divider bg-white py-2 shadow-xl">
 
-              <button
-                type="button"
+              {/* User Information */}
+              <div className="border-b border-divider px-4 pb-3 pt-2">
+                <p className="text-[13px] font-semibold text-body-text">
+                  {user?.name || "User"}
+                </p>
+
+                <p className="mt-0.5 text-[11px] text-muted">
+                  {user?.email || ""}
+                </p>
+
+                <p className="mt-1 text-[11px] font-medium text-primary">
+                  {getRoleLabel(user)}
+                </p>
+              </div>
+
+              {/* My Profile */}
+              <Link
+                to="/profile"
+                onClick={() => setShowProfile(false)}
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-[13px] text-body-text transition-colors hover:bg-app-background"
               >
                 <UserRound size={17} />
                 My Profile
-              </button>
-
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-[13px] text-body-text transition-colors hover:bg-app-background"
-              >
-                <Settings size={17} />
-                Account Settings
-              </button>
+              </Link>
 
               <div className="my-1 border-t border-divider" />
 
+              {/* Sign Out */}
               <button
                 type="button"
+                onClick={handleSignOut}
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-[13px] text-danger transition-colors hover:bg-danger-light"
               >
                 <LogOut size={17} />

@@ -1,21 +1,22 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, PageIntro, Panel, StatCards } from "../components/InventoryUI.jsx";
-import { getBatchStatus, getMedicineStock, numberStats } from "../inventoryData.js";
+import { PharmacyInventoryBadge, PharmacyInventoryButton, PharmacyInventoryPageIntro, PharmacyInventoryPanel, PharmacyInventoryStatCards } from "../components/PharmacyInventoryUI.jsx";
+import { getBatchStatus, getMedicineStock, numberStats } from "../PharmacyInventoryData.js";
+import Select from "../../../components/common/Select";
 
 function AlertRow({ alert, onAction, actionType }) {
   return (
-    <div className="alert-item">
-      <div className="alert-item-copy">
-        <div><strong>{alert.medicine}</strong><Badge>{alert.status}</Badge></div>
+    <div className="flex min-h-16 flex-col gap-3 border-b border-divider p-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 flex-1 [&_p]:mt-1 [&_p]:text-sm [&_p]:text-muted [&_strong]:font-medium [&_strong]:text-body-text">
+        <div><strong>{alert.medicine}</strong><PharmacyInventoryBadge>{alert.status}</PharmacyInventoryBadge></div>
         <p>{alert.code || alert.batch} <span>•</span> {alert.detail}</p>
       </div>
-      <Button variant={alert.action === "Create PO" ? "primary" : alert.action === "Remove Stock" ? "danger" : "secondary"} onClick={() => onAction(actionType, alert)}>{alert.action}</Button>
+      <PharmacyInventoryButton variant={alert.action === "Create PO" ? "primary" : alert.action === "Remove Stock" ? "danger" : "secondary"} onClick={() => onAction(actionType, alert)}>{alert.action}</PharmacyInventoryButton>
     </div>
   );
 }
 
-export function AlertsPage({ data, onDialog, search }) {
+export function PharmacyInventoryAlertsPage({ data, onDialog, search }) {
   const [filter, setFilter] = useState("All Alerts");
   const medicines = getMedicineStock(data);
   const stockAlerts = medicines
@@ -69,22 +70,24 @@ export function AlertsPage({ data, onDialog, search }) {
 
   return (
     <>
-      <PageIntro title="Low-Stock & Expiry Alerts" subtitle="Actionable alerts for out-of-stock SKUs, low-stock thresholds, near-expiry warnings, and expired batches." actions={<Button variant="secondary" icon={SlidersHorizontal} onClick={() => onDialog("threshold")}>Minimum Stock Settings</Button>} />
-      <StatCards stats={alertStats} plain />
-      <div className="alert-filter">
-        <label><span>Filter alerts</span><select value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Filter alerts"><option>All Alerts</option><option>Low Stock</option><option>Out of Stock</option><option>Near Expiry</option><option>Expired</option></select></label>
+      <PharmacyInventoryPageIntro title="Low-Stock & Expiry Alerts" subtitle="Actionable alerts for out-of-stock SKUs, low-stock thresholds, near-expiry warnings, and expired batches." actions={<PharmacyInventoryButton variant="secondary" icon={SlidersHorizontal} onClick={() => onDialog("threshold")}>Minimum Stock Settings</PharmacyInventoryButton>} />
+      <PharmacyInventoryStatCards stats={alertStats} plain />
+      <div className="flex justify-end">
+        <Select className="w-56" label="Filter alerts" value={filter} onChange={setFilter} options={["All Alerts", "Low Stock", "Out of Stock", "Near Expiry", "Expired"]} aria-label="Filter alerts" />
       </div>
-      <div className="alert-panels">
-        <Panel title="Low-Stock & Out-of-Stock Alerts" action={<span className="count-pill">{stockAlerts.length} active</span>}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <PharmacyInventoryPanel title="Low-Stock & Out-of-Stock Alerts" action={<span className="rounded-full bg-danger-light px-2.5 py-1 text-xs font-medium text-danger">{stockAlerts.length} active</span>}>
           {lowAlerts.map((alert) => <AlertRow key={alert.code} alert={alert} onAction={handleAlertAction} actionType="low" />)}
-          {!lowAlerts.length && <p className="empty-alert">No matching stock alerts.</p>}
-        </Panel>
-        <Panel title="Expiry & Expired Batch Alerts" action={<span className="count-pill count-orange">{expiryAlertItems.length} active</span>}>
+          {!lowAlerts.length && <p className="p-4 text-sm text-muted">No matching stock alerts.</p>}
+        </PharmacyInventoryPanel>
+        <PharmacyInventoryPanel title="Expiry & Expired Batch Alerts" action={<span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">{expiryAlertItems.length} active</span>}>
           {expiryAlerts.map((alert) => <AlertRow key={alert.batch} alert={alert} onAction={handleAlertAction} actionType="expiry" />)}
-          {!expiryAlerts.length && <p className="empty-alert">No matching expiry alerts.</p>}
-        </Panel>
+          {!expiryAlerts.length && <p className="p-4 text-sm text-muted">No matching expiry alerts.</p>}
+        </PharmacyInventoryPanel>
       </div>
     </>
   );
 }
-export default AlertsPage;
+export default PharmacyInventoryAlertsPage;
+
+
