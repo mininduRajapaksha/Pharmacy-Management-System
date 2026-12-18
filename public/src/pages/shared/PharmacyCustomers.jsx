@@ -5,7 +5,6 @@ import {
   UserCheck,
   UserX,
   UserPlus,
-  Power,
 } from "lucide-react";
 
 import { useOdithaPharmacy } from "../../hooks/useOdithaPharmacy";
@@ -206,40 +205,20 @@ export default function PharmacyCustomers() {
       key: "actions",
       label: "Actions",
       align: "center",
-      render: (customer) => {
-        const isActive = customer.status === "Active";
-        return (
-          <div className="flex items-center justify-center gap-2">
-            <ActionButton
-              action="view"
-              label={`View profile of ${customer.name}`}
-              onClick={() => setViewingCustomerId(customer.id)}
-            />
-            <ActionButton
-              action="edit"
-              label={`Edit ${customer.name}`}
-              onClick={() => openEditModal(customer)}
-            />
-            <button
-              type="button"
-              onClick={() => setTogglingCustomer(customer)}
-              aria-label={
-                isActive
-                  ? `Deactivate ${customer.name}`
-                  : `Activate ${customer.name}`
-              }
-              title={isActive ? "Deactivate customer" : "Activate customer"}
-              className={`inline-flex size-[36px] shrink-0 items-center justify-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                isActive
-                  ? "bg-danger-light text-danger hover:bg-danger-hover-light"
-                  : "bg-green-50 text-success hover:bg-green-100"
-              }`}
-            >
-              <Power className="size-4" strokeWidth={1.9} aria-hidden="true" />
-            </button>
-          </div>
-        );
-      },
+      render: (customer) => (
+        <div className="flex items-center justify-center gap-2">
+          <ActionButton
+            action="view"
+            label={`View profile of ${customer.name}`}
+            onClick={() => setViewingCustomerId(customer.id)}
+          />
+          <ActionButton
+            action="edit"
+            label={`Edit ${customer.name}`}
+            onClick={() => openEditModal(customer)}
+          />
+        </div>
+      ),
     },
   ];
 
