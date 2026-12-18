@@ -8,7 +8,6 @@ import {
 
 // Authentication context
 import { AuthProvider } from "./context/PharmacyAuthContext";
-
 import { OdithaPharmacyProvider } from "./context/OdithaPharmacyContext";
 
 // Authentication pages
@@ -32,6 +31,9 @@ import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyCategories from "./pages/shared/PharmacyCategories";
 import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
 import PharmacyPrescriptions from "./pages/shared/PharmacyPrescriptions";
+
+// Inventory
+import PharmacyInventoryWorkspace from "./pages/inventory/PharmacyInventoryWorkspace";
 
 // Admin pages
 import PharmacyUsers from "./pages/admin/PharmacyUsers";
@@ -107,6 +109,80 @@ function App() {
                   }
                 />
 
+                {/* Inventory: Admin and Manager */}
+                <Route
+                  path="/inventory"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/batches"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/expiry-monitoring"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/stock-levels"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/suppliers"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/purchases"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/stock-receiving"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/alerts"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                {/* Profile */}
                 <Route
                   path="/profile"
                   element={

@@ -1,11 +1,22 @@
 import '@fontsource-variable/inter'
-import { Download, Eye, LoaderCircle, Pencil, Trash2 } from 'lucide-react'
+import { CircleCheck, Download, Eye, LoaderCircle, PackageCheck, Pencil, Power, Send, ShoppingBag, Trash2, X } from 'lucide-react'
+
+const neutralActionStyle = 'bg-app-background text-primary enabled:hover:bg-primary-light'
+const dangerActionStyle = 'bg-danger-light text-danger enabled:hover:bg-danger-hover-light'
 
 const actions = {
-  view: { icon: Eye, label: 'View', style: 'bg-[#F1F5F9] text-[#1D4ED8] enabled:hover:bg-[#DBEAFE]' },
-  edit: { icon: Pencil, label: 'Edit', style: 'bg-[#F1F5F9] text-[#1D4ED8] enabled:hover:bg-[#DBEAFE]' },
-  delete: { icon: Trash2, label: 'Delete', style: 'bg-[#FEE2E2] text-[#DC2626] enabled:hover:bg-[#FECACA]' },
-  download: { icon: Download, label: 'Download', style: 'bg-[#F1F5F9] text-[#1D4ED8] enabled:hover:bg-[#DBEAFE]' },
+  view: { icon: Eye, label: 'View', style: neutralActionStyle },
+  edit: { icon: Pencil, label: 'Edit', style: neutralActionStyle },
+  delete: { icon: Trash2, label: 'Delete', style: dangerActionStyle },
+  download: { icon: Download, label: 'Download', style: neutralActionStyle },
+  history: { icon: ShoppingBag, label: 'View history', style: neutralActionStyle },
+  toggle: { icon: Power, label: 'Change status', style: neutralActionStyle },
+  submit: { icon: Send, label: 'Submit', style: neutralActionStyle },
+  approve: { icon: CircleCheck, label: 'Approve', style: neutralActionStyle },
+  receive: { icon: PackageCheck, label: 'Receive', style: neutralActionStyle },
+  cancel: { icon: X, label: 'Cancel', style: dangerActionStyle },
+  remove: { icon: Trash2, label: 'Remove', style: dangerActionStyle },
+  dismiss: { icon: X, label: 'Dismiss', style: neutralActionStyle },
 }
 
 /** Compact record-level action; label should identify the record when possible. */
