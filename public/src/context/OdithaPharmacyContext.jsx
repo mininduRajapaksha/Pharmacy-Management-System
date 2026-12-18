@@ -3,6 +3,7 @@ import { OdithaPharmacyContext } from "../hooks/useOdithaPharmacy";
 import {
   INITIAL_CUSTOMERS,
   INITIAL_PRESCRIPTIONS,
+  PHARMACY_MEDICINES_CATALOG,
 } from "../data/odithaMockData";
 
 function formatNowTimestamp() {
@@ -24,6 +25,8 @@ function getTodayIso() {
 export function OdithaPharmacyProvider({ children }) {
   const [customers, setCustomers] = useState(INITIAL_CUSTOMERS);
   const [prescriptions, setPrescriptions] = useState(INITIAL_PRESCRIPTIONS);
+  const [medicines, setMedicines] = useState(PHARMACY_MEDICINES_CATALOG);
+  const [sales, setSales] = useState([]);
 
   const addCustomer = (payload) => {
     const nextNumber =
@@ -201,17 +204,150 @@ export function OdithaPharmacyProvider({ children }) {
     );
   };
 
+  const completeSale = ({
+    items,
+    customerId,
+    prescriptionId,
+    subtotal,
+    discountType,
+    discountValue,
+    discountAmount,
+    totalAmount,
+    paymentMethod,
+    amountPaid,
+    balance,
+    paymentReference,
+  }) => {
+    const timestamp = formatNowTimestamp();
+    const todayIso = getTodayIso();
+    const nextNumber = sales.length + 143;
+    const transactionNumber = `TXN-${new Date().getFullYear()}-${String(
+      nextNumber
+    ).padStart(4, "0")}`;
+    const invoiceId = `INV-${new Date().getFullYear()}-${String(
+      nextNumber
+    ).padStart(4, "0")}`;
+
+    const selectedCustomer = customerId
+      ? customers.find((item) => item.id === customerId)
+      : null;
+    const selectedPrescription = prescriptionId
+      ? prescriptions.find((item) => item.id === prescriptionId)
+      : null;
+
+    const newSale = {
+      id: `SALE-${Date.now().toString().slice(-6)}`,
+      transactionNumber,
+      invoiceId,
+      date: todayIso,
+      timestamp,
+      customerId: selectedCustomer ? selectedCustomer.id : null,
+      customerName: selectedCustomer
+        ? selectedCustomer.name
+        : "Walk-in Customer",
+      prescriptionId: selectedPrescription ? selectedPrescription.id : null,
+      prescriptionReference: selectedPrescription
+        ? selectedPrescription.referenceNumber
+        : null,
+      items: items.map((item) => ({
+        medicineId: item.medicineId,
+        code: item.code,
+        name: item.name,
+        unitPrice: item.unitPrice,
+        quantity: item.quantity,
+        lineTotal: item.unitPrice * item.quantity,
+        prescriptionRequired: item.prescriptionRequired,
+      })),
+      subtotal,
+      discountType,
+      discountValue,
+      discountAmount,
+      totalAmount,
+      paymentMethod,
+      amountPaid,
+      balance,
+      paymentReference: paymentReference?.trim() || "",
+      status: "Completed",
+    };
+
+    // Deduct sold quantities from medicine inventory
+    setMedicines((prev) =>
+      prev.map((med) => {
+        const soldItem = items.find((item) => item.medicineId === med.id);
+        if (!soldItem) return med;
+        return {
+          ...med,
+          availableStock: Math.max(0, med.availableStock - soldItem.quantity),
+        };
+      })
+    );
+
+    // Append purchase record to customer's purchase history
+    if (selectedCustomer) {
+      setCustomers((prev) =>
+        prev.map((customer) =>
+          customer.id === selectedCustomer.id
+            ? {
+                ...customer,
+                purchaseHistory: [
+                  {
+                    invoiceId,
+                    date: todayIso,
+                    itemsCount: items.reduce(
+                      (sum, item) => sum + item.quantity,
+                      0
+                    ),
+                    totalAmount,
+                    paymentMethod,
+                  },
+                  ...customer.purchaseHistory,
+                ],
+              }
+            : customer
+        )
+      );
+    }
+
+    // Record dispensing event on linked prescription history
+    if (selectedPrescription) {
+      setPrescriptions((prev) =>
+        prev.map((rx) =>
+          rx.id === selectedPrescription.id
+            ? {
+                ...rx,
+                history: [
+                  ...rx.history,
+                  {
+                    action: "Dispensed via POS",
+                    by: "POS Cashier",
+                    timestamp,
+                    detail: `Linked to ${transactionNumber} (${invoiceId}).`,
+                  },
+                ],
+              }
+            : rx
+        )
+      );
+    }
+
+    setSales((prev) => [newSale, ...prev]);
+    return newSale;
+  };
+
   return (
     <OdithaPharmacyContext.Provider
       value={{
         customers,
         prescriptions,
+        medicines,
+        sales,
         addCustomer,
         updateCustomer,
         toggleCustomerStatus,
         addPrescription,
         updatePrescription,
         verifyPrescription,
+        completeSale,
       }}
     >
       {children}

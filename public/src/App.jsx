@@ -7,6 +7,7 @@ import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
 import PharmacyPrescriptions from "./pages/shared/PharmacyPrescriptions";
+import PharmacyPos from "./pages/shared/PharmacyPos";
 
 function App() {
   return (
@@ -22,9 +23,10 @@ function App() {
             <Route path="/dashboard" element={<PharmacyDashboard />} />
             <Route path="/medicines" element={<PharmacyMedicines />} />
 
-            {/* Oditha Modules: Customers & Prescriptions */}
+            {/* Oditha Modules: Customers, Prescriptions & POS */}
             <Route path="/customers" element={<PharmacyCustomers />} />
             <Route path="/prescriptions" element={<PharmacyPrescriptions />} />
+            <Route path="/pos" element={<PharmacyPos />} />
           </Route>
 
           {/* Fallback Route */}
