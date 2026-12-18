@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter as Router,
   Navigate,
@@ -5,6 +6,7 @@ import {
   Routes,
 } from "react-router-dom";
 
+// Authentication context
 import { AuthProvider } from "./context/PharmacyAuthContext";
 
 // Authentication pages
@@ -26,6 +28,8 @@ import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
 // Shared pages
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyCategories from "./pages/shared/PharmacyCategories";
+import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
+import PharmacyPrescriptions from "./pages/shared/PharmacyPrescriptions";
 
 // Admin pages
 import PharmacyUsers from "./pages/admin/PharmacyUsers";
@@ -78,6 +82,24 @@ function App() {
                 element={
                   <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
                     <PharmacyCategories />
+                  </PharmacyRequireRole>
+                }
+              />
+
+              <Route
+                path="/customers"
+                element={
+                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyCustomers />
+                  </PharmacyRequireRole>
+                }
+              />
+
+              <Route
+                path="/prescriptions"
+                element={
+                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyPrescriptions />
                   </PharmacyRequireRole>
                 }
               />
