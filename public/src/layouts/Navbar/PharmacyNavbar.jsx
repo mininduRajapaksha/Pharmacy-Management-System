@@ -20,9 +20,9 @@ const pageNames = {
   dashboard: "Dashboard",
   medicines: "Medicines",
   categories: "Categories",
+  inventory: "Inventory",
   batches: "Batches & Expiry",
   "expiry-monitoring": "Expiry Monitoring",
-  inventory: "Inventory",
   alerts: "Alerts",
   pos: "POS",
   purchases: "Purchases",
@@ -41,12 +41,11 @@ const pageNames = {
 // Sidebar section names for breadcrumbs
 const breadcrumbSections = {
   dashboard: "Overview",
-
   medicines: "Pharmacy",
   categories: "Pharmacy",
+  inventory: "Pharmacy",
   batches: "Pharmacy",
   "expiry-monitoring": "Pharmacy",
-  inventory: "Pharmacy",
   alerts: "Pharmacy",
   pos: "Pharmacy",
   purchases: "Pharmacy",
@@ -54,13 +53,11 @@ const breadcrumbSections = {
   sales: "Pharmacy",
   prescriptions: "Pharmacy",
   customers: "Pharmacy",
-
   employees: "Administration",
   users: "Administration",
   reports: "Administration",
   "audit-log": "Administration",
   settings: "Administration",
-
   profile: "Administration",
 };
 
@@ -252,7 +249,6 @@ export default function PharmacyNavbar() {
         </h1>
 
         <div className="mt-0.5 flex items-center gap-1.5 text-[12px]">
-
           <span className="text-muted">
             {breadcrumbSection}
           </span>
@@ -316,7 +312,6 @@ export default function PharmacyNavbar() {
 
               {/* Dropdown Header */}
               <div className="flex h-[52px] items-center justify-between border-b border-divider px-5">
-
                 <div className="flex items-center gap-3">
                   <h3 className="text-[16px] font-semibold text-body-text">
                     Notifications
@@ -330,13 +325,15 @@ export default function PharmacyNavbar() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={markAllAsRead}
-                    className="text-[10px] font-medium text-primary hover:underline"
-                  >
-                    Mark all as read
-                  </button>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={markAllAsRead}
+                      className="text-[12px] font-semibold text-primary hover:underline"
+                    >
+                      Mark all as read
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -351,7 +348,6 @@ export default function PharmacyNavbar() {
 
               {/* Notification List */}
               <div className="max-h-[420px] overflow-y-auto">
-
                 {notifications.length === 0 ? (
                   <div className="px-5 py-10 text-center text-sm text-muted">
                     No notifications available.
@@ -367,13 +363,11 @@ export default function PharmacyNavbar() {
                       }`}
                     >
                       <div className="flex gap-3">
-
                         <div className="mt-1 shrink-0">
                           {getNotificationIcon(notification.type)}
                         </div>
 
                         <div className="min-w-0 flex-1">
-
                           <div className="flex items-start justify-between gap-2">
                             <h4 className="text-[13px] font-semibold text-body-text">
                               {notification.title}
@@ -389,13 +383,10 @@ export default function PharmacyNavbar() {
                           </p>
 
                           <div className="mt-2 flex items-center justify-between">
-
                             <span className="text-[11px] text-muted">
                               {notification.time}
                             </span>
-
                           </div>
-
                         </div>
                       </div>
                     </div>
@@ -411,7 +402,6 @@ export default function PharmacyNavbar() {
               >
                 View all alerts
               </button>
-
             </div>
           )}
         </div>
@@ -433,7 +423,11 @@ export default function PharmacyNavbar() {
             {/* Dynamic Avatar */}
             <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary-light text-[14px] font-semibold text-primary">
               {user?.profileImage ? (
-                <img src={user.profileImage} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={user.profileImage}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 getUserInitials(user?.name)
               )}
@@ -496,7 +490,6 @@ export default function PharmacyNavbar() {
                 <LogOut size={17} />
                 Sign Out
               </button>
-
             </div>
           )}
         </div>

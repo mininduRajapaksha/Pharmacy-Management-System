@@ -8,7 +8,6 @@ import {
 
 // Authentication context
 import { AuthProvider } from "./context/PharmacyAuthContext";
-
 import { OdithaPharmacyProvider } from "./context/OdithaPharmacyContext";
 
 // Authentication pages
@@ -26,13 +25,15 @@ import PharmacyRequireRole from "./routes/PharmacyRequireRole";
 
 // Dashboard
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
-import PharmacyInventoryWorkspace from "./pages/inventory/PharmacyInventoryWorkspace";
 
 // Shared pages
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyCategories from "./pages/shared/PharmacyCategories";
 import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
 import PharmacyPrescriptions from "./pages/shared/PharmacyPrescriptions";
+
+// Inventory
+import PharmacyInventoryWorkspace from "./pages/inventory/PharmacyInventoryWorkspace";
 
 // Admin pages
 import PharmacyUsers from "./pages/admin/PharmacyUsers";
@@ -108,7 +109,7 @@ function App() {
                   }
                 />
 
-                {/* Inventory: available to Admin and Manager */}
+                {/* Inventory: Admin and Manager */}
                 <Route
                   path="/inventory"
                   element={
@@ -117,6 +118,7 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
                 <Route
                   path="/batches"
                   element={
@@ -125,6 +127,7 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
                 <Route
                   path="/expiry-monitoring"
                   element={
@@ -133,6 +136,7 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
                 <Route
                   path="/stock-levels"
                   element={
@@ -141,6 +145,7 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
                 <Route
                   path="/suppliers"
                   element={
@@ -149,6 +154,7 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
                 <Route
                   path="/purchases"
                   element={
@@ -157,6 +163,7 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
                 <Route
                   path="/stock-receiving"
                   element={
@@ -165,6 +172,7 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
                 <Route
                   path="/alerts"
                   element={
@@ -174,6 +182,7 @@ function App() {
                   }
                 />
 
+                {/* Profile */}
                 <Route
                   path="/profile"
                   element={

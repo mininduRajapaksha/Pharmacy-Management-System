@@ -116,6 +116,7 @@ export default function PharmacyManagerSidebar() {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 flex w-[250px] flex-col border-r border-divider bg-white">
+
       {/* Logo */}
       <div className="flex h-[70px] shrink-0 items-center border-b border-divider px-5">
         <div>
@@ -187,7 +188,13 @@ export default function PharmacyManagerSidebar() {
       <div className="shrink-0 border-t border-divider px-[10px] py-5">
         <NavLink
           to="/profile"
-          className={({ isActive }) => `flex h-10 w-full items-center gap-3 rounded-lg px-6 font-sans text-[15px] leading-5 font-medium transition-colors ${isActive ? "bg-primary text-white" : "text-body-text hover:bg-app-background"}`}
+          className={({ isActive }) =>
+            `flex h-10 w-full items-center gap-3 rounded-lg px-6 font-sans text-[15px] leading-5 font-medium transition-colors ${
+              isActive
+                ? "bg-primary text-white"
+                : "text-body-text hover:bg-app-background"
+            }`
+          }
         >
           <CircleUserRound size={19} strokeWidth={2} />
           <span>My Profile</span>
