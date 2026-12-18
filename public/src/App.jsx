@@ -7,21 +7,32 @@ import {
 
 import { AuthProvider } from "./context/PharmacyAuthContext";
 
+// Authentication pages
 import PharmacyLogin from "./pages/PharmacyLogin";
 import PharmacyProfile from "./pages/PharmacyProfile";
 import ForgotPassword from "./pages/ForgotPassword";
-import Unauthorized from "./pages/PharmacyUnauthorized";
+import PharmacyUnauthorized from "./pages/PharmacyUnauthorized";
 
+// Layout
 import PharmacyMainLayout from "./layouts/MainLayout/PharmacyMainLayout";
 
-import ProtectedRoute from "./routes/PharmacyProtectedRoute";
-import RequireRole from "./routes/PharmacyRequireRole";
+// Route protection
+import PharmacyProtectedRoute from "./routes/PharmacyProtectedRoute";
+import PharmacyRequireRole from "./routes/PharmacyRequireRole";
 
+// Dashboard
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
+
+// Shared pages
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyCategories from "./pages/shared/PharmacyCategories";
+
+// Admin pages
 import PharmacyUsers from "./pages/admin/PharmacyUsers";
 import PharmacySystemSettings from "./pages/admin/PharmacySystemSettings";
+import PharmacyEmployees from "./pages/admin/PharmacyEmployees";
+import PharmacyReports from "./pages/admin/PharmacyReports";
+import PharmacyAuditLog from "./pages/admin/PharmacyAuditLog";
 
 function App() {
   return (
@@ -34,46 +45,49 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
 
           {/* Unauthorized Page */}
-          <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route
+            path="/unauthorized"
+            element={<PharmacyUnauthorized />}
+          />
 
           {/* Protected Routes */}
-          <Route element={<ProtectedRoute />}>
+          <Route element={<PharmacyProtectedRoute />}>
             <Route element={<PharmacyMainLayout />}>
 
-              {/* Both Admin and Manager */}
+              {/* Admin and Manager */}
               <Route
                 path="/dashboard"
                 element={
-                  <RequireRole allowedRoles={["admin", "manager"]}>
+                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
                     <PharmacyDashboard />
-                  </RequireRole>
+                  </PharmacyRequireRole>
                 }
               />
 
               <Route
                 path="/medicines"
                 element={
-                  <RequireRole allowedRoles={["admin", "manager"]}>
+                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
                     <PharmacyMedicines />
-                  </RequireRole>
+                  </PharmacyRequireRole>
                 }
               />
 
               <Route
                 path="/categories"
                 element={
-                  <RequireRole allowedRoles={["admin", "manager"]}>
+                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
                     <PharmacyCategories />
-                  </RequireRole>
+                  </PharmacyRequireRole>
                 }
               />
 
               <Route
                 path="/profile"
                 element={
-                  <RequireRole allowedRoles={["admin", "manager"]}>
+                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
                     <PharmacyProfile />
-                  </RequireRole>
+                  </PharmacyRequireRole>
                 }
               />
 
@@ -81,18 +95,63 @@ function App() {
               <Route
                 path="/users"
                 element={
-                  <RequireRole allowedRoles={["admin"]}>
+                  <PharmacyRequireRole allowedRoles={["admin"]}>
                     <PharmacyUsers />
-                  </RequireRole>
+                  </PharmacyRequireRole>
                 }
               />
 
               <Route
                 path="/settings"
                 element={
-                  <RequireRole allowedRoles={["admin"]}>
+                  <PharmacyRequireRole allowedRoles={["admin"]}>
                     <PharmacySystemSettings />
-                  </RequireRole>
+                  </PharmacyRequireRole>
+                }
+              />
+
+              <Route
+                path="/employees"
+                element={
+                  <PharmacyRequireRole allowedRoles={["admin"]}>
+                    <PharmacyEmployees />
+                  </PharmacyRequireRole>
+                }
+              />
+
+              <Route
+                path="/reports"
+                element={
+                  <PharmacyRequireRole allowedRoles={["admin"]}>
+                    <PharmacyReports />
+                  </PharmacyRequireRole>
+                }
+              />
+
+              <Route
+                path="/sales"
+                element={
+                  <PharmacyRequireRole allowedRoles={["admin"]}>
+                    <PharmacyReports />
+                  </PharmacyRequireRole>
+                }
+              />
+
+              <Route
+                path="/inventory"
+                element={
+                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyReports />
+                  </PharmacyRequireRole>
+                }
+              />
+
+              <Route
+                path="/audit-log"
+                element={
+                  <PharmacyRequireRole allowedRoles={["admin"]}>
+                    <PharmacyAuditLog />
+                  </PharmacyRequireRole>
                 }
               />
 
@@ -100,10 +159,16 @@ function App() {
           </Route>
 
           {/* Default Route */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route
+            path="/"
+            element={<Navigate to="/login" replace />}
+          />
 
           {/* Fallback Route */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to="/login" replace />}
+          />
 
         </Routes>
       </Router>
