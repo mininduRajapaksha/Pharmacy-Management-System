@@ -179,14 +179,14 @@
 .table-scroll { overflow-x: auto; width: 100%; }
 .data-table { border-collapse: collapse; table-layout: auto; text-align: left; width: 100%; }
 .data-table thead { background: #f0f4f9; }
-.data-table th { color: #526078; font-size: 10px; font-weight: 650; letter-spacing: .22px; padding: 9px 9px; white-space: nowrap; }
-.data-table td { border-top: 1px solid #e8edf4; color: #65758d; font-size: 11px; line-height: 14px; padding: 9px; white-space: nowrap; }
-.data-table td strong { color: #344157; font-size: 11px; font-weight: 600; }
+.data-table th { color: #526078; font-size: 11px; font-weight: 650; letter-spacing: .22px; padding: 9px 9px; white-space: nowrap; }
+.data-table td { border-top: 1px solid #e8edf4; color: #65758d; font-size: 12px; line-height: 16px; padding: 9px; white-space: nowrap; }
+.data-table td strong { color: #344157; font-size: 12px; font-weight: 600; }
 .data-table tbody tr:hover { background: #fbfcfe; }
-.mono { color: #26364f !important; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px !important; font-weight: 600; }
+.mono { color: #26364f !important; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px !important; font-weight: 600; }
 .muted-text { color: #7b8ba3 !important; }
 .empty-row { color: #8290a4 !important; padding: 25px !important; text-align: center; }
-.status-badge { align-items: center; background: #ddf8e9; border-radius: 14px; color: #168a4b; display: inline-flex; font-size: 10px; font-weight: 600; gap: 4px; line-height: 13px; padding: 2px 8px; white-space: nowrap; }
+.status-badge { align-items: center; background: #ddf8e9; border-radius: 14px; color: #168a4b; display: inline-flex; font-size: 11px; font-weight: 600; gap: 4px; line-height: 14px; padding: 2px 8px; white-space: nowrap; }
 .status-badge i { background: currentColor; border-radius: 50%; height: 5px; width: 5px; }
 .badge-near-expiry,.badge-20-days-left,.badge-low-stock { background: #fff0e8; color: #c44a15; }
 .badge-expired,.badge-out-of-stock,.badge-cancelled,.badge-expired-stock-removed { background: #fff0ef; color: #db2828; }

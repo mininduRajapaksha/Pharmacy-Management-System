@@ -33,7 +33,9 @@ const mainSections = [
       { name: "Inventory", path: "/inventory", icon: Archive },
       { name: "POS", path: "/pos", icon: ShoppingCart },
       { name: "Purchases", path: "/purchases", icon: ClipboardList },
+      { name: "Stock Receiving", path: "/stock-receiving", icon: Package },
       { name: "Suppliers", path: "/suppliers", icon: Truck },
+      { name: "Alerts", path: "/alerts", icon: Bell },
       { name: "Sales", path: "/sales", icon: ChartNoAxesCombined },
       { name: "Prescriptions", path: "/prescriptions", icon: FileText },
       { name: "Customers", path: "/customers", icon: Users },
@@ -67,12 +69,9 @@ const alertItems = [
 export default function PharmacyAdminSidebar() {
   const { pathname } = useLocation();
   const isAlertsPage = pathname === "/alerts";
-  const receivingUsesPurchases = pathname === "/stock-receiving";
-
   function linkClass(path, isActive) {
     const active = isActive
-      || (pathname === "/expiry-monitoring" && path === "/batches")
-      || (receivingUsesPurchases && path === "/purchases");
+      || (pathname === "/expiry-monitoring" && path === "/batches");
     return `sidebar-link${active ? " sidebar-link-active" : ""}`;
   }
 
