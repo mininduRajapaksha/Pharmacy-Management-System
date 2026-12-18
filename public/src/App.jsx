@@ -1,17 +1,39 @@
-import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
 
-import { OdithaPharmacyProvider } from "./context/OdithaPharmacyContext";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Route,
+  Routes,
+} from "react-router-dom";
+
+// Authentication context
+import { AuthProvider } from "./context/PharmacyAuthContext";
+
+// Authentication pages
+import PharmacyLogin from "./pages/PharmacyLogin";
+import PharmacyProfile from "./pages/PharmacyProfile";
+import ForgotPassword from "./pages/ForgotPassword";
+import PharmacyUnauthorized from "./pages/PharmacyUnauthorized";
+
+// Layout
 import PharmacyMainLayout from "./layouts/MainLayout/PharmacyMainLayout";
 
+// Route protection
+import PharmacyProtectedRoute from "./routes/PharmacyProtectedRoute";
+import PharmacyRequireRole from "./routes/PharmacyRequireRole";
+
+// Dashboard
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
+
+// Shared pages
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
+import PharmacyCategories from "./pages/shared/PharmacyCategories";
 import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
 import PharmacyPrescriptions from "./pages/shared/PharmacyPrescriptions";
-import PharmacyPos from "./pages/shared/PharmacyPos";
 
 function App() {
   return (
-    <OdithaPharmacyProvider>
+    <AuthProvider>
       <Router>
         <Routes>
           {/* Pharmacy Admin Layout */}
@@ -23,17 +45,26 @@ function App() {
             <Route path="/dashboard" element={<PharmacyDashboard />} />
             <Route path="/medicines" element={<PharmacyMedicines />} />
 
-            {/* Oditha Modules: Customers, Prescriptions & POS */}
+            {/* Oditha Modules: Customers & Prescriptions */}
             <Route path="/customers" element={<PharmacyCustomers />} />
             <Route path="/prescriptions" element={<PharmacyPrescriptions />} />
-            <Route path="/pos" element={<PharmacyPos />} />
           </Route>
 
+          {/* Default Route */}
+          <Route
+            path="/"
+            element={<Navigate to="/login" replace />}
+          />
+
           {/* Fallback Route */}
-          <Route path="*" element={<Navigate to="/customers" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to="/login" replace />}
+          />
+
         </Routes>
       </Router>
-    </OdithaPharmacyProvider>
+    </AuthProvider>
   );
 }
 
