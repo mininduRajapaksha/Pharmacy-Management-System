@@ -129,24 +129,6 @@ function App() {
               />
 
               <Route
-                path="/sales"
-                element={
-                  <PharmacyRequireRole allowedRoles={["admin"]}>
-                    <PharmacyReports />
-                  </PharmacyRequireRole>
-                }
-              />
-
-              <Route
-                path="/inventory"
-                element={
-                  <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
-                    <PharmacyReports />
-                  </PharmacyRequireRole>
-                }
-              />
-
-              <Route
                 path="/audit-log"
                 element={
                   <PharmacyRequireRole allowedRoles={["admin"]}>
