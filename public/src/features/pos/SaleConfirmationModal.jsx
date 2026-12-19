@@ -1,4 +1,5 @@
-import { CheckCircle2, Receipt, FileText, UserRound } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { CheckCircle2, Receipt, FileText, UserRound, Printer } from "lucide-react";
 
 import { Modal } from "../../components/common/Overlays";
 import Button from "../../components/common/Button";
@@ -12,7 +13,15 @@ function formatCurrency(amount) {
 }
 
 export default function SaleConfirmationModal({ sale, onClose }) {
+  const navigate = useNavigate();
+
   if (!sale) return null;
+
+  const handleOpenReceipt = () => {
+    const txn = sale.transactionNumber;
+    onClose();
+    navigate(`/receipt/${txn}`);
+  };
 
   return (
     <Modal
@@ -28,9 +37,18 @@ export default function SaleConfirmationModal({ sale, onClose }) {
         </span>
       }
       footer={
-        <Button variant="primary" onClick={onClose}>
-          Start New Sale
-        </Button>
+        <>
+          <Button
+            variant="secondary"
+            icon={<Printer />}
+            onClick={handleOpenReceipt}
+          >
+            View & Print Receipt
+          </Button>
+          <Button variant="primary" onClick={onClose}>
+            Start New Sale
+          </Button>
+        </>
       }
     >
       <div className="space-y-5">

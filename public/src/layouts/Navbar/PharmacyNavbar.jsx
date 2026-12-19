@@ -22,6 +22,7 @@ const pageNames = {
   categories: "Categories",
   inventory: "Inventory",
   pos: "POS",
+  receipt: "Bill & Receipt",
   purchases: "Purchases",
   suppliers: "Suppliers",
   sales: "Sales",
@@ -43,6 +44,7 @@ const breadcrumbSections = {
   categories: "Pharmacy",
   inventory: "Pharmacy",
   pos: "Pharmacy",
+  receipt: "Pharmacy",
   purchases: "Pharmacy",
   suppliers: "Pharmacy",
   sales: "Pharmacy",
@@ -137,11 +139,10 @@ export default function PharmacyNavbar() {
   const notificationRef = useRef(null);
   const profileRef = useRef(null);
 
-  // Get current page
-  const currentPath = location.pathname
-    .split("/")
-    .filter(Boolean)
-    .pop();
+  // Get current page (supports nested routes like /receipt/:receiptId)
+  const pathSegments = location.pathname.split("/").filter(Boolean);
+  const lastSegment = pathSegments[pathSegments.length - 1];
+  const currentPath = pageNames[lastSegment] ? lastSegment : pathSegments[0];
 
   const pageTitle = pageNames[currentPath] || "Dashboard";
 

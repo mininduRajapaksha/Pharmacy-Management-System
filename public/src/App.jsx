@@ -1,4 +1,3 @@
-
 import {
   BrowserRouter as Router,
   Navigate,
@@ -6,8 +5,9 @@ import {
   Routes,
 } from "react-router-dom";
 
-// Authentication context
+// Contexts
 import { AuthProvider } from "./context/PharmacyAuthContext";
+import { OdithaPharmacyProvider } from "./context/OdithaPharmacyContext";
 
 // Authentication pages
 import PharmacyLogin from "./pages/PharmacyLogin";
@@ -30,40 +30,187 @@ import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyCategories from "./pages/shared/PharmacyCategories";
 import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
 import PharmacyPrescriptions from "./pages/shared/PharmacyPrescriptions";
+import PharmacyPos from "./pages/shared/PharmacyPos";
+import PharmacyReceipt from "./pages/shared/PharmacyReceipt";
+
+// Admin pages
+import PharmacyUsers from "./pages/admin/PharmacyUsers";
+import PharmacySystemSettings from "./pages/admin/PharmacySystemSettings";
+import PharmacyEmployees from "./pages/admin/PharmacyEmployees";
+import PharmacyReports from "./pages/admin/PharmacyReports";
+import PharmacyAuditLog from "./pages/admin/PharmacyAuditLog";
 
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Routes>
-          {/* Pharmacy Admin Layout */}
-          <Route element={<PharmacyMainLayout />}>
-            {/* Default Route */}
-            <Route path="/" element={<Navigate to="/customers" replace />} />
+      <OdithaPharmacyProvider>
+        <Router>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/login" element={<PharmacyLogin />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
 
-            {/* Admin Pages */}
-            <Route path="/dashboard" element={<PharmacyDashboard />} />
-            <Route path="/medicines" element={<PharmacyMedicines />} />
+            {/* Unauthorized Page */}
+            <Route path="/unauthorized" element={<PharmacyUnauthorized />} />
 
-            {/* Oditha Modules: Customers & Prescriptions */}
-            <Route path="/customers" element={<PharmacyCustomers />} />
-            <Route path="/prescriptions" element={<PharmacyPrescriptions />} />
-          </Route>
+            {/* Protected Routes */}
+            <Route element={<PharmacyProtectedRoute />}>
+              <Route element={<PharmacyMainLayout />}>
+                {/* Admin and Manager */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyDashboard />
+                    </PharmacyRequireRole>
+                  }
+                />
 
-          {/* Default Route */}
-          <Route
-            path="/"
-            element={<Navigate to="/login" replace />}
-          />
+                <Route
+                  path="/medicines"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyMedicines />
+                    </PharmacyRequireRole>
+                  }
+                />
 
-          {/* Fallback Route */}
-          <Route
-            path="*"
-            element={<Navigate to="/login" replace />}
-          />
+                <Route
+                  path="/categories"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyCategories />
+                    </PharmacyRequireRole>
+                  }
+                />
 
-        </Routes>
-      </Router>
+                {/* Oditha Modules: Customers, Prescriptions, POS & Receipts */}
+                <Route
+                  path="/customers"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyCustomers />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/prescriptions"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyPrescriptions />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/pos"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyPos />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/receipt"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyReceipt />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/receipt/:receiptId"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyReceipt />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/profile"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyProfile />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                {/* Admin Only */}
+                <Route
+                  path="/users"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin"]}>
+                      <PharmacyUsers />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/settings"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin"]}>
+                      <PharmacySystemSettings />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/employees"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin"]}>
+                      <PharmacyEmployees />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/reports"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin"]}>
+                      <PharmacyReports />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/sales"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin"]}>
+                      <PharmacyReports />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/inventory"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyReports />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/audit-log"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin"]}>
+                      <PharmacyAuditLog />
+                    </PharmacyRequireRole>
+                  }
+                />
+              </Route>
+            </Route>
+
+            {/* Default & Fallback Routes */}
+            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        </Router>
+      </OdithaPharmacyProvider>
     </AuthProvider>
   );
 }

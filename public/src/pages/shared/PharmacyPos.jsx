@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
   Receipt,
@@ -8,6 +9,7 @@ import {
 
 import { useOdithaPharmacy } from "../../hooks/useOdithaPharmacy";
 import StatCard from "../../components/project-specific/StatCard";
+import Button from "../../components/common/Button";
 import Feedback from "../../components/common/Feedback";
 
 import PosCatalogPanel from "../../features/pos/PosCatalogPanel";
@@ -22,6 +24,7 @@ function formatCurrency(amount) {
 }
 
 export default function PharmacyPos() {
+  const navigate = useNavigate();
   const {
     medicines,
     customers,
@@ -294,6 +297,16 @@ export default function PharmacyPos() {
             and process payments
           </p>
         </div>
+
+        {sales.length > 0 && (
+          <Button
+            variant="secondary"
+            icon={<Receipt />}
+            onClick={() => navigate(`/receipt/${sales[0].transactionNumber}`)}
+          >
+            View Latest Receipt
+          </Button>
+        )}
       </div>
 
       {/* Feedback Banner */}

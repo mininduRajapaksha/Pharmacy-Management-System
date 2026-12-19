@@ -3,6 +3,7 @@ import { OdithaPharmacyContext } from "../hooks/useOdithaPharmacy";
 import {
   INITIAL_CUSTOMERS,
   INITIAL_PRESCRIPTIONS,
+  INITIAL_SALES,
   PHARMACY_MEDICINES_CATALOG,
 } from "../data/odithaMockData";
 
@@ -26,7 +27,7 @@ export function OdithaPharmacyProvider({ children }) {
   const [customers, setCustomers] = useState(INITIAL_CUSTOMERS);
   const [prescriptions, setPrescriptions] = useState(INITIAL_PRESCRIPTIONS);
   const [medicines, setMedicines] = useState(PHARMACY_MEDICINES_CATALOG);
-  const [sales, setSales] = useState([]);
+  const [sales, setSales] = useState(INITIAL_SALES);
 
   const addCustomer = (payload) => {
     const nextNumber =
@@ -220,7 +221,7 @@ export function OdithaPharmacyProvider({ children }) {
   }) => {
     const timestamp = formatNowTimestamp();
     const todayIso = getTodayIso();
-    const nextNumber = sales.length + 143;
+    const nextNumber = sales.length + 150;
     const transactionNumber = `TXN-${new Date().getFullYear()}-${String(
       nextNumber
     ).padStart(4, "0")}`;

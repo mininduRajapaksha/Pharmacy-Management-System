@@ -50,6 +50,7 @@ const navigationSections = [
         name: "POS",
         path: "/pos",
         icon: ShoppingCart,
+        activePaths: ["/pos", "/receipt"],
       },
       {
         name: "Purchases",
