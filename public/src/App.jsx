@@ -67,7 +67,7 @@ function App() {
                 <Route
                   path="/dashboard"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","cashier","inventory_staff"]}>
                       <PharmacyDashboard />
                     </PharmacyRequireRole>
                   }
@@ -76,7 +76,7 @@ function App() {
                 <Route
                   path="/medicines"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","cashier","inventory_staff"]}>
                       <PharmacyMedicines />
                     </PharmacyRequireRole>
                   }
@@ -85,7 +85,7 @@ function App() {
                 <Route
                   path="/categories"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","cashier","inventory_staff"]}>
                       <PharmacyCategories />
                     </PharmacyRequireRole>
                   }
@@ -94,7 +94,7 @@ function App() {
                 <Route
                   path="/customers"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","cashier"]}>
                       <PharmacyCustomers />
                     </PharmacyRequireRole>
                   }
@@ -103,7 +103,7 @@ function App() {
                 <Route
                   path="/prescriptions"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist"]}>
                       <PharmacyPrescriptions />
                     </PharmacyRequireRole>
                   }
@@ -113,7 +113,7 @@ function App() {
                 <Route
                   path="/inventory"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","cashier","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -122,7 +122,7 @@ function App() {
                 <Route
                   path="/batches"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -131,7 +131,7 @@ function App() {
                 <Route
                   path="/expiry-monitoring"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -140,7 +140,7 @@ function App() {
                 <Route
                   path="/stock-levels"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -149,7 +149,7 @@ function App() {
                 <Route
                   path="/suppliers"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -158,7 +158,7 @@ function App() {
                 <Route
                   path="/purchases"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -167,7 +167,7 @@ function App() {
                 <Route
                   path="/stock-receiving"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -176,7 +176,7 @@ function App() {
                 <Route
                   path="/alerts"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","inventory_staff"]}>
                       <PharmacyInventoryWorkspace />
                     </PharmacyRequireRole>
                   }
@@ -186,7 +186,7 @@ function App() {
                 <Route
                   path="/profile"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole allowedRoles={["admin", "manager","pharmacist","cashier","inventory_staff"]}>
                       <PharmacyProfile />
                     </PharmacyRequireRole>
                   }
