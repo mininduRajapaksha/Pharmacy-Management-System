@@ -29,6 +29,7 @@ import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
 import CustomerHome from "./pages/customer/CustomerHome";
 import CustomerMedicines from "./pages/customer/CustomerMedicines";
 import CustomerPurchaseHistory from "./pages/customer/CustomerPurchaseHistory";
+import CustomerProfile from "./pages/customer/CustomerProfile";
 
 // Shared pages
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
@@ -77,6 +78,7 @@ function App() {
                 <Route index element={<CustomerHome />} />
                 <Route path="medicines" element={<CustomerMedicines />} />
                 <Route path="purchase-history" element={<CustomerPurchaseHistory />} />
+                <Route path="profile" element={<CustomerProfile />} />
               </Route>
 
               <Route element={<PharmacyMainLayout />}>
