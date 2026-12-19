@@ -18,6 +18,7 @@ import PharmacyUnauthorized from "./pages/PharmacyUnauthorized";
 
 // Layout
 import PharmacyMainLayout from "./layouts/MainLayout/PharmacyMainLayout";
+import CustomerLayout from "./layouts/CustomerLayout/CustomerLayout";
 
 // Route protection
 import PharmacyProtectedRoute from "./routes/PharmacyProtectedRoute";
@@ -25,6 +26,9 @@ import PharmacyRequireRole from "./routes/PharmacyRequireRole";
 
 // Dashboard
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
+import CustomerHome from "./pages/customer/CustomerHome";
+import CustomerMedicines from "./pages/customer/CustomerMedicines";
+import CustomerPurchaseHistory from "./pages/customer/CustomerPurchaseHistory";
 
 // Shared pages
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
@@ -61,6 +65,20 @@ function App() {
 
             {/* Protected Routes */}
             <Route element={<PharmacyProtectedRoute />}>
+              {/* Customer portal */}
+              <Route
+                path="/customer"
+                element={
+                  <PharmacyRequireRole allowedRoles={["customer"]}>
+                    <CustomerLayout />
+                  </PharmacyRequireRole>
+                }
+              >
+                <Route index element={<CustomerHome />} />
+                <Route path="medicines" element={<CustomerMedicines />} />
+                <Route path="purchase-history" element={<CustomerPurchaseHistory />} />
+              </Route>
+
               <Route element={<PharmacyMainLayout />}>
 
                 {/* Admin and Manager */}

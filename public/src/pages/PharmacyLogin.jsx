@@ -20,11 +20,38 @@ import { useAuth } from "../context/PharmacyAuthContext";
 import HealthCross from "../assets/icons/HealthCross.svg";
 import PharmacyBackground from "../assets/images/pharmacy-login.jpg";
 
+// Determine the default destination based on the user's role.
+const getDefaultRoute = (role) => {
+  return role === "customer" ? "/customer" : "/dashboard";
+};
+
+// Prevent users from being redirected to routes belonging to another role.
+const getSafeDestination = (requestedPath, role) => {
+  const defaultRoute = getDefaultRoute(role);
+
+  if (!requestedPath || requestedPath === "/login") {
+    return defaultRoute;
+  }
+
+  if (role === "customer") {
+    return requestedPath.startsWith("/customer")
+      ? requestedPath
+      : defaultRoute;
+  }
+
+  // Internal staff users must not enter the customer portal.
+  if (requestedPath.startsWith("/customer")) {
+    return defaultRoute;
+  }
+
+  return requestedPath;
+};
+
 function PharmacyLogin() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { login, isAuthenticated, loading } = useAuth();
+  const { login, isAuthenticated, loading, user } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -46,9 +73,14 @@ function PharmacyLogin() {
     );
   }
 
-  // Redirect already authenticated users.
+  // Redirect already authenticated users based on their role.
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    const destination = getSafeDestination(
+      location.state?.from?.pathname,
+      user?.role
+    );
+
+    return <Navigate to={destination} replace />;
   }
 
   // Handle input changes.
@@ -110,11 +142,28 @@ function PharmacyLogin() {
       return;
     }
 
-    // Redirect to the originally requested page or Dashboard.
-    const destination =
-      location.state?.from?.pathname || "/dashboard";
+    // Identify the authenticated user's role.
+    const matchedEmail = formData.email.trim().toLowerCase();
 
-    navigate(destination, { replace: true });
+    const customerAccount = matchedEmail === "customer@ex.lk";
+
+    const defaultDestination = customerAccount
+      ? "/customer"
+      : "/dashboard";
+
+    // Retrieve the originally requested route.
+    const requestedPath = location.state?.from?.pathname;
+
+    // Only redirect to a route appropriate for the user's role.
+    const destination = getSafeDestination(
+      requestedPath,
+      customerAccount ? "customer" : "staff"
+    );
+
+    navigate(
+      destination || defaultDestination,
+      { replace: true }
+    );
   };
 
   return (
@@ -256,8 +305,11 @@ function PharmacyLogin() {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="Enter your email address"
+                  autoComplete="username"
                   aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "email-error" : undefined}
+                  aria-describedby={
+                    errors.email ? "email-error" : undefined
+                  }
                   className={`h-[46px] w-full rounded-md border bg-white pl-11 pr-4 text-sm text-body-text outline-none transition focus:ring-2 focus:ring-primary/15 ${
                     errors.email
                       ? "border-danger focus:border-danger"
@@ -295,6 +347,7 @@ function PharmacyLogin() {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
+                  autoComplete="current-password"
                   aria-invalid={!!errors.password}
                   aria-describedby={
                     errors.password ? "password-error" : undefined
@@ -308,7 +361,7 @@ function PharmacyLogin() {
 
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={() => setShowPassword((prev) => !prev)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-body-text"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
