@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Eye, MoreHorizontal, Pencil, Plus, Search, UserRound, UserRoundCheck, UserRoundX, X } from "lucide-react";
 import { getEmployees } from "../../services/pharmacyApi";
+import StatCard from "../../components/project-specific/StatCard";
 
 const roles = ["All roles", "Pharmacist", "Cashier", "Inventory Manager"];
 
@@ -27,8 +28,10 @@ export default function PharmacyEmployees() {
         <div><h1 className="text-[24px] font-semibold text-body-text">Employee Management</h1><p className="mt-1 text-[13px] text-muted">Manage your pharmacy team and access roles.</p></div>
         <button onClick={() => setShowForm(true)} className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-dark"><Plus size={17} /> Register employee</button>
       </div>
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[{ label: "Total employees", value: employees.length, icon: UserRound }, { label: "Active employees", value: employees.filter((item) => item.status === "Active").length, icon: UserRoundCheck }, { label: "Inactive employees", value: employees.filter((item) => item.status === "Inactive").length, icon: UserRoundX }].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-xl border border-divider bg-white p-4"><div className="flex items-center justify-between"><span className="text-[13px] text-muted">{label}</span><Icon size={18} className="text-primary" /></div><p className="mt-2 text-[25px] font-semibold text-body-text">{value}</p></div>)}
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard title="Total employees" value={employees.length} description="All registered employees" icon={UserRound} color="blue" className="h-30" />
+        <StatCard title="Active employees" value={employees.filter((item) => item.status === "Active").length} description="Currently active" icon={UserRoundCheck} color="green" className="h-30" />
+        <StatCard title="Inactive employees" value={employees.filter((item) => item.status === "Inactive").length} description="Not currently active" icon={UserRoundX} color="red" className="h-30" />
       </div>
       <div className="overflow-hidden rounded-xl border border-divider bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-3 border-b border-divider p-4"><div className="relative min-w-[220px] flex-1"><Search className="absolute left-3 top-2.5 text-muted" size={17} /><input aria-label="Search employees" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search employees..." className="h-9 w-full rounded-lg border border-input-border pl-9 pr-3 text-sm outline-none focus:border-primary" /></div><select value={role} onChange={(event) => setRole(event.target.value)} className="h-9 rounded-lg border border-input-border bg-white px-3 text-sm text-body-text outline-none">{roles.map((item) => <option key={item}>{item}</option>)}</select><select value={status} onChange={(event) => setStatus(event.target.value)} className="h-9 rounded-lg border border-input-border bg-white px-3 text-sm text-body-text outline-none"><option>All statuses</option><option>Active</option><option>Inactive</option></select></div>

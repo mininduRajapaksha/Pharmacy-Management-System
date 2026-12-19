@@ -15,17 +15,22 @@ import PharmacyProfile from "./pages/PharmacyProfile";
 import ForgotPassword from "./pages/ForgotPassword";
 import PharmacyUnauthorized from "./pages/PharmacyUnauthorized";
 
-// Layout
+// Layouts
 import PharmacyMainLayout from "./layouts/MainLayout/PharmacyMainLayout";
+import CustomerLayout from "./layouts/CustomerLayout/CustomerLayout";
 
 // Route protection
 import PharmacyProtectedRoute from "./routes/PharmacyProtectedRoute";
 import PharmacyRequireRole from "./routes/PharmacyRequireRole";
 
-// Dashboard
+// Dashboard and Customer pages
 import PharmacyDashboard from "./pages/admin/PharmacyDashboard";
+import CustomerHome from "./pages/customer/CustomerHome";
+import CustomerMedicines from "./pages/customer/CustomerMedicines";
+import CustomerPurchaseHistory from "./pages/customer/CustomerPurchaseHistory";
+import CustomerProfile from "./pages/customer/CustomerProfile";
 
-// Shared pages
+// Shared Pharmacy pages
 import PharmacyMedicines from "./pages/shared/PharmacyMedicines";
 import PharmacyCategories from "./pages/shared/PharmacyCategories";
 import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
@@ -34,6 +39,9 @@ import PharmacyPos from "./pages/shared/PharmacyPos";
 import PharmacyReceipt from "./pages/shared/PharmacyReceipt";
 import PharmacySalesHistory from "./pages/shared/PharmacySalesHistory";
 import PharmacyReturns from "./pages/shared/PharmacyReturns";
+
+// Inventory pages
+import PharmacyInventoryWorkspace from "./pages/inventory/PharmacyInventoryWorkspace";
 
 // Admin pages
 import PharmacyUsers from "./pages/admin/PharmacyUsers";
@@ -51,73 +59,137 @@ function App() {
             {/* Public Routes */}
             <Route path="/login" element={<PharmacyLogin />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
-
-            {/* Unauthorized Page */}
-            <Route path="/unauthorized" element={<PharmacyUnauthorized />} />
+            <Route
+              path="/unauthorized"
+              element={<PharmacyUnauthorized />}
+            />
 
             {/* Protected Routes */}
             <Route element={<PharmacyProtectedRoute />}>
+
+              {/* Customer Portal */}
+              <Route
+                path="/customer"
+                element={
+                  <PharmacyRequireRole allowedRoles={["customer"]}>
+                    <CustomerLayout />
+                  </PharmacyRequireRole>
+                }
+              >
+                <Route index element={<CustomerHome />} />
+                <Route path="medicines" element={<CustomerMedicines />} />
+                <Route
+                  path="purchase-history"
+                  element={<CustomerPurchaseHistory />}
+                />
+                <Route path="profile" element={<CustomerProfile />} />
+              </Route>
+
+              {/* Internal Staff Portal */}
               <Route element={<PharmacyMainLayout />}>
-                {/* Admin and Manager */}
+
+                {/* Dashboard */}
                 <Route
                   path="/dashboard"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "cashier",
+                        "inventory_staff",
+                      ]}
+                    >
                       <PharmacyDashboard />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Medicines */}
                 <Route
                   path="/medicines"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "cashier",
+                        "inventory_staff",
+                      ]}
+                    >
                       <PharmacyMedicines />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Categories */}
                 <Route
                   path="/categories"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "cashier",
+                        "inventory_staff",
+                      ]}
+                    >
                       <PharmacyCategories />
                     </PharmacyRequireRole>
                   }
                 />
 
-                {/* Oditha Modules: Customers, Prescriptions, POS & Receipts */}
+                {/* Customers */}
                 <Route
                   path="/customers"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "cashier",
+                      ]}
+                    >
                       <PharmacyCustomers />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Prescriptions */}
                 <Route
                   path="/prescriptions"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "pharmacist"]}
+                    >
                       <PharmacyPrescriptions />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Point of Sale */}
                 <Route
                   path="/pos"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "cashier"]}
+                    >
                       <PharmacyPos />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Receipt */}
                 <Route
                   path="/receipt"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "cashier"]}
+                    >
                       <PharmacyReceipt />
                     </PharmacyRequireRole>
                   }
@@ -126,40 +198,162 @@ function App() {
                 <Route
                   path="/receipt/:receiptId"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "cashier"]}
+                    >
                       <PharmacyReceipt />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Sales History */}
                 <Route
                   path="/sales"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "cashier"]}
+                    >
                       <PharmacySalesHistory />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Sales Returns */}
                 <Route
                   path="/returns"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "cashier"]}
+                    >
                       <PharmacyReturns />
                     </PharmacyRequireRole>
                   }
                 />
 
+                {/* Inventory Management */}
+                <Route
+                  path="/inventory"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "cashier",
+                        "inventory_staff",
+                      ]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/batches"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "inventory_staff",
+                      ]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/expiry-monitoring"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "inventory_staff",
+                      ]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/stock-levels"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "inventory_staff"]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/suppliers"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "inventory_staff"]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/purchases"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "inventory_staff"]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/stock-receiving"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "inventory_staff"]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/alerts"
+                  element={
+                    <PharmacyRequireRole
+                      allowedRoles={["admin", "manager", "inventory_staff"]}
+                    >
+                      <PharmacyInventoryWorkspace />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                {/* Staff Profile */}
                 <Route
                   path="/profile"
                   element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                    <PharmacyRequireRole
+                      allowedRoles={[
+                        "admin",
+                        "manager",
+                        "pharmacist",
+                        "cashier",
+                        "inventory_staff",
+                      ]}
+                    >
                       <PharmacyProfile />
                     </PharmacyRequireRole>
                   }
                 />
 
-                {/* Admin Only */}
+                {/* Admin Only Routes */}
                 <Route
                   path="/users"
                   element={
@@ -197,15 +391,6 @@ function App() {
                 />
 
                 <Route
-                  path="/inventory"
-                  element={
-                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
-                      <PharmacyReports />
-                    </PharmacyRequireRole>
-                  }
-                />
-
-                <Route
                   path="/audit-log"
                   element={
                     <PharmacyRequireRole allowedRoles={["admin"]}>
@@ -213,12 +398,22 @@ function App() {
                     </PharmacyRequireRole>
                   }
                 />
+
               </Route>
             </Route>
 
-            {/* Default & Fallback Routes */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            {/* Default Route */}
+            <Route
+              path="/"
+              element={<Navigate to="/login" replace />}
+            />
+
+            {/* Fallback Route */}
+            <Route
+              path="*"
+              element={<Navigate to="/login" replace />}
+            />
+
           </Routes>
         </Router>
       </OdithaPharmacyProvider>

@@ -9,19 +9,51 @@ const demoUsers = [
   {
     id: 1,
     name: "Admin",
-    email: "admin@pharm.lk",
+    email: "admin@ex.lk",
     password: "123456",
     role: "admin",
     designation: "Administrator",
   },
   {
     id: 2,
-    name: "Pharmacy Man",
-    email: "manager@pharm.lk",
+    name: "Pharmacy Manager",
+    email: "manager@ex.lk",
     password: "123456",
     role: "manager",
     designation: "Pharmacy Manager",
   },
+  {
+    id: 3,
+    name: "Pharmacist Mini",
+    email: "pharmacist@ex.lk",
+    password: "123456",
+    role: "pharmacist",
+    designation: "Pharmacist",
+  },
+  {
+    id: 4,
+    name: "Cashier Mini",
+    email: "cashier@ex.lk",
+    password: "123456",
+    role: "cashier",
+    designation: "Cashier",
+  },
+  {
+    id: 5,
+    name: "Inventory Minindu",
+    email: "inventory@ex.lk",
+    password: "123456",
+    role: "inventory_staff",
+    designation: "Inventory Staff",
+  },
+  {
+    id: 6,
+    name: "Customer Mini",
+    email: "customer@ex.lk",
+    password: "123456",
+    role: "customer",
+    designation: "Customer",
+  }
 ];
 
 export function AuthProvider({ children }) {
