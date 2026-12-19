@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Eye, FileText, Search, X } from "lucide-react";
+import { Eye, FileText, RotateCcw, Search, X } from "lucide-react";
 
 import Button from "../../components/common/Button";
 import EmptyState from "../../components/common/EmptyState";
@@ -64,13 +64,22 @@ export default function PharmacySalesHistory() {
 
   return (
     <main className="space-y-6">
-      <header>
-        <h1 className="text-main-heading font-semibold text-body-text">
-          Sales History
-        </h1>
-        <p className="mt-1 text-body text-muted">
-          Search completed transactions, review payment details, and open receipts.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-main-heading font-semibold text-body-text">
+            Sales History
+          </h1>
+          <p className="mt-1 text-body text-muted">
+            Search completed transactions, review payment details, and open receipts.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          icon={<RotateCcw />}
+          onClick={() => navigate("/returns")}
+        >
+          Returns
+        </Button>
       </header>
 
       <section className="overflow-hidden rounded-xl border border-divider bg-white shadow-sm">
