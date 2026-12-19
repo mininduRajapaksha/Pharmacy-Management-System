@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Truck,
   ChartNoAxesCombined,
+  RotateCcw,
   FileText,
   Users,
   Contact,
@@ -58,6 +59,7 @@ const navigationSections = [
         name: "POS",
         path: "/pos",
         icon: ShoppingCart,
+        activePaths: ["/pos", "/receipt"],
       },
       {
         name: "Purchases",
@@ -79,6 +81,12 @@ const navigationSections = [
         name: "Sales",
         path: "/sales",
         icon: ChartNoAxesCombined,
+        activePaths: ["/sales"],
+      },
+      {
+        name: "Returns",
+        path: "/returns",
+        icon: RotateCcw,
       },
       {
         name: "Prescriptions",
