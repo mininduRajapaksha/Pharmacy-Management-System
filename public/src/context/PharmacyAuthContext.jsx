@@ -46,6 +46,14 @@ const demoUsers = [
     role: "inventory_staff",
     designation: "Inventory Staff",
   },
+  {
+    id: 6,
+    name: "Customer Mini",
+    email: "customer@ex.lk",
+    password: "123456",
+    role: "customer",
+    designation: "Customer",
+  }
 ];
 
 export function AuthProvider({ children }) {
