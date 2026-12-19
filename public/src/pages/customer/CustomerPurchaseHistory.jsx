@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { CalendarDays, ClipboardList, Eye, WalletCards } from "lucide-react";
 import ActionButton from "../../components/common/ActionButton";
 import Button from "../../components/common/Button";
@@ -91,7 +90,6 @@ export default function CustomerPurchaseHistory() {
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-muted"><Link to="/customer" className="hover:text-primary">Home</Link><span className="px-2">/</span><span className="text-body-text">Purchase History</span></nav>
           <h1 className="text-main-heading font-semibold text-body-text">Purchase History</h1>
           <p className="mt-1 text-sm text-muted">View your previous in-store pharmacy purchase records.</p>
         </div>

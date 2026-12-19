@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Info, Pill, Search } from "lucide-react";
 import Button from "../../components/common/Button";
 import EmptyState from "../../components/common/EmptyState";
@@ -69,7 +69,6 @@ export default function CustomerMedicines() {
     <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <nav aria-label="Breadcrumb" className="mb-2 text-xs text-muted"><Link to="/customer" className="hover:text-primary">Home</Link><span className="px-2">/</span><span className="text-body-text">Medicines</span></nav>
           <h1 className="text-main-heading font-semibold text-body-text">Medicine Catalogue</h1>
           <p className="mt-1 text-sm text-muted">Explore medicine information and find the details you need.</p>
         </div>
