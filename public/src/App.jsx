@@ -32,6 +32,8 @@ import PharmacyCustomers from "./pages/shared/PharmacyCustomers";
 import PharmacyPrescriptions from "./pages/shared/PharmacyPrescriptions";
 import PharmacyPos from "./pages/shared/PharmacyPos";
 import PharmacyReceipt from "./pages/shared/PharmacyReceipt";
+import PharmacySalesHistory from "./pages/shared/PharmacySalesHistory";
+import PharmacyReturns from "./pages/shared/PharmacyReturns";
 
 // Admin pages
 import PharmacyUsers from "./pages/admin/PharmacyUsers";
@@ -131,6 +133,24 @@ function App() {
                 />
 
                 <Route
+                  path="/sales"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacySalesHistory />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
+                  path="/returns"
+                  element={
+                    <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
+                      <PharmacyReturns />
+                    </PharmacyRequireRole>
+                  }
+                />
+
+                <Route
                   path="/profile"
                   element={
                     <PharmacyRequireRole allowedRoles={["admin", "manager"]}>
@@ -169,15 +189,6 @@ function App() {
 
                 <Route
                   path="/reports"
-                  element={
-                    <PharmacyRequireRole allowedRoles={["admin"]}>
-                      <PharmacyReports />
-                    </PharmacyRequireRole>
-                  }
-                />
-
-                <Route
-                  path="/sales"
                   element={
                     <PharmacyRequireRole allowedRoles={["admin"]}>
                       <PharmacyReports />

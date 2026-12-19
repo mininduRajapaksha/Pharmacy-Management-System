@@ -10,6 +10,7 @@ import {
   ClipboardList,
   Truck,
   ChartNoAxesCombined,
+  RotateCcw,
   FileText,
   Users,
   Contact,
@@ -65,6 +66,12 @@ const navigationSections = [
         name: "Sales",
         path: "/sales",
         icon: ChartNoAxesCombined,
+        activePaths: ["/sales"],
+      },
+      {
+        name: "Returns",
+        path: "/returns",
+        icon: RotateCcw,
       },
       {
         name: "Prescriptions",

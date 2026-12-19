@@ -28,6 +28,7 @@ export function OdithaPharmacyProvider({ children }) {
   const [prescriptions, setPrescriptions] = useState(INITIAL_PRESCRIPTIONS);
   const [medicines, setMedicines] = useState(PHARMACY_MEDICINES_CATALOG);
   const [sales, setSales] = useState(INITIAL_SALES);
+  const [saleReturns, setSaleReturns] = useState([]);
 
   const addCustomer = (payload) => {
     const nextNumber =
@@ -335,6 +336,104 @@ export function OdithaPharmacyProvider({ children }) {
     return newSale;
   };
 
+  const requestSaleReturn = ({ saleId, items, reason }) => {
+    const sale = sales.find((item) => item.id === saleId);
+    if (!sale || !["Completed", "Partially returned"].includes(sale.status)) {
+      throw new Error("Select a completed sale that is eligible for returns.");
+    }
+
+    const trimmedReason = reason.trim();
+    if (!trimmedReason || !items.length) {
+      throw new Error("Add at least one item and a return reason.");
+    }
+
+    const requestedItems = items.map(({ medicineId, quantity }) => {
+      const soldItem = sale.items.find((item) => item.medicineId === medicineId);
+      if (!soldItem || !Number.isInteger(quantity) || quantity < 1) {
+        throw new Error("Return quantities must be whole numbers greater than zero.");
+      }
+
+      const alreadyReturned = saleReturns
+        .filter((saleReturn) => saleReturn.saleId === saleId)
+        .flatMap((saleReturn) => saleReturn.items)
+        .filter((item) => item.medicineId === medicineId)
+        .reduce((sum, item) => sum + item.quantity, 0);
+      if (quantity + alreadyReturned > soldItem.quantity) {
+        throw new Error(`Return quantity exceeds the remaining ${soldItem.name} units.`);
+      }
+
+      const discountFactor = sale.subtotal > 0 ? sale.totalAmount / sale.subtotal : 1;
+      const unitRefundAmount = soldItem.unitPrice * discountFactor;
+      return {
+        medicineId,
+        name: soldItem.name,
+        quantity,
+        unitRefundAmount,
+        refundAmount: unitRefundAmount * quantity,
+      };
+    });
+
+    const newReturn = {
+      id: `RET-${Date.now()}`,
+      saleId,
+      transactionNumber: sale.transactionNumber,
+      invoiceId: sale.invoiceId,
+      customerName: sale.customerName,
+      date: getTodayIso(),
+      reason: trimmedReason,
+      items: requestedItems,
+      refundAmount: requestedItems.reduce((sum, item) => sum + item.refundAmount, 0),
+      status: "Pending",
+      processedAt: null,
+    };
+
+    setSaleReturns((prev) => [newReturn, ...prev]);
+    return newReturn;
+  };
+
+  const processSaleReturn = (returnId) => {
+    const saleReturn = saleReturns.find((item) => item.id === returnId);
+    if (!saleReturn || saleReturn.status !== "Pending") {
+      throw new Error("Only pending return requests can be refunded.");
+    }
+
+    const processedAt = formatNowTimestamp();
+    setSaleReturns((prev) =>
+      prev.map((item) =>
+        item.id === returnId
+          ? { ...item, status: "Refunded", processedAt }
+          : item
+      )
+    );
+
+    setSales((prev) =>
+      prev.map((sale) => {
+        if (sale.id !== saleReturn.saleId) return sale;
+
+        const returnedQuantities = sale.items.map((soldItem) =>
+          saleReturns
+            .filter(
+              (item) =>
+                item.saleId === sale.id &&
+                (item.status === "Refunded" || item.id === returnId)
+            )
+            .flatMap((item) => item.items)
+            .filter((item) => item.medicineId === soldItem.medicineId)
+            .reduce((sum, item) => sum + item.quantity, 0)
+        );
+        const isFullyReturned = sale.items.every(
+          (item, index) => returnedQuantities[index] >= item.quantity
+        );
+        return {
+          ...sale,
+          status: isFullyReturned ? "Returned" : "Partially returned",
+        };
+      })
+    );
+
+    return saleReturn;
+  };
+
   return (
     <OdithaPharmacyContext.Provider
       value={{
@@ -342,6 +441,7 @@ export function OdithaPharmacyProvider({ children }) {
         prescriptions,
         medicines,
         sales,
+        saleReturns,
         addCustomer,
         updateCustomer,
         toggleCustomerStatus,
@@ -349,6 +449,8 @@ export function OdithaPharmacyProvider({ children }) {
         updatePrescription,
         verifyPrescription,
         completeSale,
+        requestSaleReturn,
+        processSaleReturn,
       }}
     >
       {children}
