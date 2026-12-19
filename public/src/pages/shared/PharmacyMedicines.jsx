@@ -21,6 +21,7 @@ import ActionButton from "../../components/common/ActionButton";
 import Table from "../../components/common/Table";
 import Pagination from "../../components/common/Pagination";
 import { Modal, ConfirmationDialog } from "../../components/common/Overlays";
+import StatCard from "../../components/project-specific/StatCard";
 
 // --------------------------------------------------
 // Initial medicine data
@@ -546,32 +547,36 @@ export default function PharmacyMedicines() {
           title="Total"
           value={totalMedicines}
           description="In the catalogue"
-          icon={<Pill />}
-          iconClass="bg-primary-light text-primary"
+          icon={Pill}
+          color="blue"
+          className="h-30"
         />
 
         <StatCard
           title="Active"
           value={activeMedicines}
           description="Available for sale"
-          icon={<CheckCircle />}
-          iconClass="bg-green-100 text-success"
+          icon={CheckCircle}
+          color="green"
+          className="h-30"
         />
 
         <StatCard
           title="Inactive"
           value={inactiveMedicines}
           description="Hidden from sales"
-          icon={<Ban />}
-          iconClass="bg-red-100 text-danger"
+          icon={Ban}
+          color="red"
+          className="h-30"
         />
 
         <StatCard
           title="Medicine Categories"
           value={totalCategories}
           description="Registered categories"
-          icon={<Layers />}
-          iconClass="bg-amber-100 text-amber-700"
+          icon={Layers}
+          color="yellow"
+          className="h-30"
         />
 
       </div>
@@ -926,43 +931,6 @@ export default function PharmacyMedicines() {
   );
 }
 
-// --------------------------------------------------
-// Statistics card
-// --------------------------------------------------
-
-function StatCard({
-  title,
-  value,
-  description,
-  icon,
-  iconClass,
-}) {
-  return (
-    <div className="rounded-[10px] border border-divider bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
-
-        <p className="text-body font-medium text-body-text">
-          {title}
-        </p>
-
-        <div className={`flex size-10 items-center justify-center rounded-[6px] ${iconClass}`}>
-          {icon}
-        </div>
-
-      </div>
-
-      <p className="mt-2 text-2xl font-semibold text-black">
-        {value}
-      </p>
-
-      <p className="mt-3 text-body text-muted">
-        {description}
-      </p>
-    </div>
-  );
-}
-
-// --------------------------------------------------
 // Medicine detail item
 // --------------------------------------------------
 
