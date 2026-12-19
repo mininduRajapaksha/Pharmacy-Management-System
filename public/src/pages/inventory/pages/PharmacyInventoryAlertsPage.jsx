@@ -71,7 +71,7 @@ export function PharmacyInventoryAlertsPage({ data, onDialog, search }) {
   return (
     <>
       <PharmacyInventoryPageIntro title="Low-Stock & Expiry Alerts" subtitle="Actionable alerts for out-of-stock SKUs, low-stock thresholds, near-expiry warnings, and expired batches." actions={<PharmacyInventoryButton variant="secondary" icon={SlidersHorizontal} onClick={() => onDialog("threshold")}>Minimum Stock Settings</PharmacyInventoryButton>} />
-      <PharmacyInventoryStatCards stats={alertStats} plain />
+      <PharmacyInventoryStatCards stats={alertStats} />
       <div className="flex justify-end">
         <Select className="w-56" label="Filter alerts" value={filter} onChange={setFilter} options={["All Alerts", "Low Stock", "Out of Stock", "Near Expiry", "Expired"]} aria-label="Filter alerts" />
       </div>
