@@ -117,6 +117,7 @@ model Customer {
   user User?
 
   prescriptions Prescription[]
+  sales Sale[]
 
   @@index([name], map: "idx_customers_name")
   @@index([phone], map: "idx_customers_phone")
@@ -226,6 +227,7 @@ model Medicine {
   inventoryAlerts    InventoryAlert[]
   purchaseOrderItems PurchaseOrderItem[]
   prescriptionItems PrescriptionItem[]
+  saleItems         SaleItem[]
 
   @@index([name], map: "idx_medicines_name")
   @@index([categoryId], map: "idx_medicines_category")
@@ -251,6 +253,7 @@ model MedicineBatch {
   inventoryAlerts      InventoryAlert[]
   stockAdjustmentItems StockAdjustmentItem[]
   goodsReceiptItems    GoodsReceiptItem[]
+  saleBatchAllocations SaleItemBatchAllocation[]
 
   @@unique([medicineId, batchNumber], map: "uq_medicine_batches_medicine_batch")
   @@index([expiryDate], map: "idx_medicine_batches_expiry")
@@ -288,6 +291,8 @@ model StockMovement {
 
   batch MedicineBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   actor User          @relation("StockMovementActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  saleBatchAllocation SaleItemBatchAllocation? @relation("SaleAllocationStockMovement", fields: [saleBatchAllocationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   goodsReceiptItem GoodsReceiptItem? @relation("GoodsReceiptStockMovement", fields: [goodsReceiptItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
@@ -554,8 +559,103 @@ model PrescriptionItem {
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   medicine     Medicine     @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  saleItems SaleItem[]
+
   @@unique([prescriptionId, lineNumber], map: "uq_prescription_items_line")
   @@index([medicineId], map: "idx_prescription_items_medicine")
   @@map("prescription_items")
 }
 
+model Sale {
+  id                  BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  saleNumber          String    @unique(map: "uq_sales_sale_number") @map("sale_number") @db.VarChar(48)
+  invoiceNumber       String    @unique(map: "uq_sales_invoice_number") @map("invoice_number") @db.VarChar(48)
+  customerId          BigInt?   @map("customer_id") @db.UnsignedBigInt
+  customerNameSnapshot String?  @map("customer_name_snapshot") @db.VarChar(160)
+  cashierUserId       BigInt    @map("cashier_user_id") @db.UnsignedBigInt
+  status              String    @default("DRAFT") @db.VarChar(24)
+  soldAt              DateTime  @default(now()) @map("sold_at") @db.DateTime(3)
+  currency            String    @default("LKR") @db.Char(3)
+  subtotal            Decimal   @default(0) @db.Decimal(13, 2)
+  discountAmount      Decimal   @default(0) @map("discount_amount") @db.Decimal(13, 2)
+  taxAmount           Decimal   @default(0) @map("tax_amount") @db.Decimal(13, 2)
+  totalAmount         Decimal   @default(0) @map("total_amount") @db.Decimal(13, 2)
+  notes               String?   @db.Text
+  idempotencyKey      String?   @unique(map: "uq_sales_idempotency_key") @map("idempotency_key") @db.VarChar(100)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  cashier  User      @relation("SaleCashier", fields: [cashierUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  items    SaleItem[]
+  payments SalePayment[]
+
+  @@index([customerId, soldAt], map: "idx_sales_customer_date")
+  @@index([cashierUserId, soldAt], map: "idx_sales_cashier_date")
+  @@index([status, soldAt], map: "idx_sales_status_date")
+  @@map("sales")
+}
+
+model SaleItem {
+  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  saleId             BigInt   @map("sale_id") @db.UnsignedBigInt
+  lineNumber         Int      @map("line_number") @db.UnsignedSmallInt
+  medicineId         BigInt   @map("medicine_id") @db.UnsignedBigInt
+  prescriptionItemId BigInt?  @map("prescription_item_id") @db.UnsignedBigInt
+  medicineCodeSnapshot String @map("medicine_code_snapshot") @db.VarChar(48)
+  medicineNameSnapshot String @map("medicine_name_snapshot") @db.VarChar(200)
+  quantity           Decimal  @db.Decimal(14, 3)
+  unitPrice          Decimal  @map("unit_price") @db.Decimal(13, 2)
+  discountAmount     Decimal  @default(0) @map("discount_amount") @db.Decimal(13, 2)
+  taxAmount          Decimal  @default(0) @map("tax_amount") @db.Decimal(13, 2)
+  lineTotal          Decimal  @map("line_total") @db.Decimal(13, 2)
+  createdAt          DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  sale             Sale             @relation(fields: [saleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medicine         Medicine         @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  prescriptionItem PrescriptionItem? @relation(fields: [prescriptionItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  batchAllocations SaleItemBatchAllocation[]
+
+  @@unique([saleId, lineNumber], map: "uq_sale_items_line")
+  @@index([medicineId], map: "idx_sale_items_medicine")
+  @@index([prescriptionItemId], map: "idx_sale_items_prescription_item")
+  @@map("sale_items")
+}
+
+model SaleItemBatchAllocation {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  saleItemId BigInt   @map("sale_item_id") @db.UnsignedBigInt
+  batchId    BigInt   @map("batch_id") @db.UnsignedBigInt
+  quantity   Decimal  @db.Decimal(14, 3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  saleItem SaleItem      @relation(fields: [saleItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  batch    MedicineBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  stockMovement StockMovement? @relation("SaleAllocationStockMovement")
+
+  @@unique([saleItemId, batchId], map: "uq_sale_batch_allocations_item_batch")
+  @@index([batchId], map: "idx_sale_batch_allocations_batch")
+  @@map("sale_item_batch_allocations")
+}
+
+model SalePayment {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  saleId           BigInt    @map("sale_id") @db.UnsignedBigInt
+  paymentMethod    String    @map("payment_method") @db.VarChar(24)
+  amount           Decimal   @db.Decimal(13, 2)
+  status           String    @default("PENDING") @db.VarChar(24)
+  reference        String?   @db.VarChar(120)
+  receivedAt       DateTime? @map("received_at") @db.DateTime(3)
+  recordedByUserId BigInt    @map("recorded_by_user_id") @db.UnsignedBigInt
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  sale       Sale @relation(fields: [saleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  recordedBy User @relation("SalePaymentRecorder", fields: [recordedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([saleId, status], map: "idx_sale_payments_sale_status")
+  @@index([recordedByUserId], map: "idx_sale_payments_recorder")
+  @@map("sale_payments")
+}
