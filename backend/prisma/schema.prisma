@@ -43,9 +43,12 @@ model User {
   purchaseOrderChanges   PurchaseOrderStatusHistory[] @relation("PurchaseOrderStatusChanger")
   receivedGoodsReceipts  GoodsReceipt[]               @relation("GoodsReceiptReceiver")
 
-  createdPrescriptions          Prescription[]         @relation("PrescriptionCreator")
-  reviewedPrescriptions         Prescription[]         @relation("PrescriptionReviewer")
+  createdPrescriptions  Prescription[]         @relation("PrescriptionCreator")
+  reviewedPrescriptions Prescription[]         @relation("PrescriptionReviewer")
   uploadedPrescriptionDocuments PrescriptionDocument[] @relation("PrescriptionDocumentUploader")
+
+  salesAsCashier       Sale[]        @relation("SaleCashier")
+  recordedSalePayments SalePayment[] @relation("SalePaymentRecorder")
 
   @@map("users")
 }
@@ -222,7 +225,7 @@ model Medicine {
   batches            MedicineBatch[]
   inventoryAlerts    InventoryAlert[]
   purchaseOrderItems PurchaseOrderItem[]
-  prescriptionItems  PrescriptionItem[]
+  prescriptionItems PrescriptionItem[]
 
   @@index([name], map: "idx_medicines_name")
   @@index([categoryId], map: "idx_medicines_category")
@@ -506,9 +509,9 @@ model Prescription {
   createdAt              DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt              DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
-  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdBy  User     @relation("PrescriptionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  reviewedBy User?    @relation("PrescriptionReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  customer  Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy User     @relation("PrescriptionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewedBy User?   @relation("PrescriptionReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   documents PrescriptionDocument[]
   items     PrescriptionItem[]
@@ -538,15 +541,15 @@ model PrescriptionDocument {
 }
 
 model PrescriptionItem {
-  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  prescriptionId     BigInt   @map("prescription_id") @db.UnsignedBigInt
-  lineNumber         Int      @map("line_number") @db.UnsignedSmallInt
-  medicineId         BigInt   @map("medicine_id") @db.UnsignedBigInt
-  prescribedQuantity Decimal  @map("prescribed_quantity") @db.Decimal(14, 3)
-  dosageInstructions String   @map("dosage_instructions") @db.VarChar(500)
-  durationDays       Int?     @map("duration_days") @db.UnsignedSmallInt
-  notes              String?  @db.VarChar(500)
-  createdAt          DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  id                  BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  prescriptionId      BigInt   @map("prescription_id") @db.UnsignedBigInt
+  lineNumber          Int      @map("line_number") @db.UnsignedSmallInt
+  medicineId          BigInt   @map("medicine_id") @db.UnsignedBigInt
+  prescribedQuantity  Decimal  @map("prescribed_quantity") @db.Decimal(14, 3)
+  dosageInstructions  String   @map("dosage_instructions") @db.VarChar(500)
+  durationDays        Int?     @map("duration_days") @db.UnsignedSmallInt
+  notes               String?  @db.VarChar(500)
+  createdAt           DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   medicine     Medicine     @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -555,3 +558,4 @@ model PrescriptionItem {
   @@index([medicineId], map: "idx_prescription_items_medicine")
   @@map("prescription_items")
 }
+
