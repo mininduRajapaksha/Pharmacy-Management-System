@@ -43,6 +43,10 @@ model User {
   purchaseOrderChanges   PurchaseOrderStatusHistory[] @relation("PurchaseOrderStatusChanger")
   receivedGoodsReceipts  GoodsReceipt[]               @relation("GoodsReceiptReceiver")
 
+  createdPrescriptions          Prescription[]         @relation("PrescriptionCreator")
+  reviewedPrescriptions         Prescription[]         @relation("PrescriptionReviewer")
+  uploadedPrescriptionDocuments PrescriptionDocument[] @relation("PrescriptionDocumentUploader")
+
   @@map("users")
 }
 
@@ -109,7 +113,8 @@ model Customer {
 
   user User?
 
-  
+  prescriptions Prescription[]
+
   @@index([name], map: "idx_customers_name")
   @@index([phone], map: "idx_customers_phone")
   @@map("customers")
@@ -217,6 +222,7 @@ model Medicine {
   batches            MedicineBatch[]
   inventoryAlerts    InventoryAlert[]
   purchaseOrderItems PurchaseOrderItem[]
+  prescriptionItems  PrescriptionItem[]
 
   @@index([name], map: "idx_medicines_name")
   @@index([categoryId], map: "idx_medicines_category")
@@ -482,4 +488,70 @@ model GoodsReceiptItem {
   @@index([purchaseOrderItemId], map: "idx_goods_receipt_items_po_item")
   @@index([medicineBatchId], map: "idx_goods_receipt_items_batch")
   @@map("goods_receipt_items")
+}
+
+model Prescription {
+  id                     BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  customerId             BigInt    @map("customer_id") @db.UnsignedBigInt
+  referenceNumber        String    @unique(map: "uq_prescriptions_reference") @map("reference_number") @db.VarChar(48)
+  prescribedOn           DateTime  @map("prescribed_on") @db.Date
+  expiresOn              DateTime? @map("expires_on") @db.Date
+  prescriberName         String    @map("prescriber_name") @db.VarChar(160)
+  prescriberRegistration String?   @map("prescriber_registration") @db.VarChar(80)
+  status                 String    @db.VarChar(24)
+  createdByUserId        BigInt    @map("created_by_user_id") @db.UnsignedBigInt
+  reviewedByUserId       BigInt?   @map("reviewed_by_user_id") @db.UnsignedBigInt
+  reviewedAt             DateTime? @map("reviewed_at") @db.DateTime(3)
+  verificationNotes      String?   @map("verification_notes") @db.Text
+  createdAt              DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy  User     @relation("PrescriptionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewedBy User?    @relation("PrescriptionReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  documents PrescriptionDocument[]
+  items     PrescriptionItem[]
+
+  @@index([customerId, prescribedOn], map: "idx_prescriptions_customer_date")
+  @@index([status, prescribedOn], map: "idx_prescriptions_status_date")
+  @@index([createdByUserId], map: "idx_prescriptions_creator")
+  @@index([reviewedByUserId], map: "idx_prescriptions_reviewer")
+  @@map("prescriptions")
+}
+
+model PrescriptionDocument {
+  id               BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  prescriptionId   BigInt   @map("prescription_id") @db.UnsignedBigInt
+  storageKey       String   @map("storage_key") @db.VarChar(500)
+  originalFilename String   @map("original_filename") @db.VarChar(255)
+  contentType      String   @map("content_type") @db.VarChar(100)
+  uploadedByUserId BigInt   @map("uploaded_by_user_id") @db.UnsignedBigInt
+  uploadedAt       DateTime @default(now()) @map("uploaded_at") @db.DateTime(3)
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  uploadedBy   User         @relation("PrescriptionDocumentUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([prescriptionId], map: "idx_prescription_documents_prescription")
+  @@index([uploadedByUserId], map: "idx_prescription_documents_uploader")
+  @@map("prescription_documents")
+}
+
+model PrescriptionItem {
+  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  prescriptionId     BigInt   @map("prescription_id") @db.UnsignedBigInt
+  lineNumber         Int      @map("line_number") @db.UnsignedSmallInt
+  medicineId         BigInt   @map("medicine_id") @db.UnsignedBigInt
+  prescribedQuantity Decimal  @map("prescribed_quantity") @db.Decimal(14, 3)
+  dosageInstructions String   @map("dosage_instructions") @db.VarChar(500)
+  durationDays       Int?     @map("duration_days") @db.UnsignedSmallInt
+  notes              String?  @db.VarChar(500)
+  createdAt          DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medicine     Medicine     @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([prescriptionId, lineNumber], map: "uq_prescription_items_line")
+  @@index([medicineId], map: "idx_prescription_items_medicine")
+  @@map("prescription_items")
 }
