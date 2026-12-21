@@ -38,6 +38,11 @@ model User {
   createdStockAdjustments     StockAdjustment[] @relation("StockAdjustmentCreator")
   approvedStockAdjustments    StockAdjustment[] @relation("StockAdjustmentApprover")
 
+  createdPurchaseOrders  PurchaseOrder[]              @relation("PurchaseOrderCreator")
+  approvedPurchaseOrders PurchaseOrder[]              @relation("PurchaseOrderApprover")
+  purchaseOrderChanges   PurchaseOrderStatusHistory[] @relation("PurchaseOrderStatusChanger")
+  receivedGoodsReceipts  GoodsReceipt[]               @relation("GoodsReceiptReceiver")
+
   @@map("users")
 }
 
@@ -104,6 +109,7 @@ model Customer {
 
   user User?
 
+  
   @@index([name], map: "idx_customers_name")
   @@index([phone], map: "idx_customers_phone")
   @@map("customers")
@@ -207,9 +213,10 @@ model Medicine {
   createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
-  category        MedicineCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  batches         MedicineBatch[]
-  inventoryAlerts InventoryAlert[]
+  category           MedicineCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  batches            MedicineBatch[]
+  inventoryAlerts    InventoryAlert[]
+  purchaseOrderItems PurchaseOrderItem[]
 
   @@index([name], map: "idx_medicines_name")
   @@index([categoryId], map: "idx_medicines_category")
@@ -234,6 +241,7 @@ model MedicineBatch {
   stockMovements       StockMovement[]
   inventoryAlerts      InventoryAlert[]
   stockAdjustmentItems StockAdjustmentItem[]
+  goodsReceiptItems    GoodsReceiptItem[]
 
   @@unique([medicineId, batchNumber], map: "uq_medicine_batches_medicine_batch")
   @@index([expiryDate], map: "idx_medicine_batches_expiry")
@@ -271,6 +279,8 @@ model StockMovement {
 
   batch MedicineBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   actor User          @relation("StockMovementActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  goodsReceiptItem GoodsReceiptItem? @relation("GoodsReceiptStockMovement", fields: [goodsReceiptItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([batchId, occurredAt], map: "idx_stock_movements_batch_time")
   @@index([actorUserId, occurredAt], map: "idx_stock_movements_actor_time")
@@ -338,4 +348,138 @@ model StockAdjustmentItem {
   @@index([stockAdjustmentId], map: "idx_stock_adjustment_items_adjustment")
   @@index([batchId], map: "idx_stock_adjustment_items_batch")
   @@map("stock_adjustment_items")
+}
+
+model Supplier {
+  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  supplierCode       String   @unique(map: "uq_suppliers_code") @map("supplier_code") @db.VarChar(40)
+  name               String   @db.VarChar(160)
+  contactName        String?  @map("contact_name") @db.VarChar(160)
+  phone              String?  @db.VarChar(32)
+  email              String?  @db.VarChar(254)
+  address            String?  @db.VarChar(500)
+  registrationNumber String?  @map("registration_number") @db.VarChar(80)
+  status             String   @default("ACTIVE") @db.VarChar(24)
+  createdAt          DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  purchaseOrders PurchaseOrder[]
+
+  @@index([name], map: "idx_suppliers_name")
+  @@index([status], map: "idx_suppliers_status")
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  poNumber         String    @unique(map: "uq_purchase_orders_number") @map("po_number") @db.VarChar(48)
+  supplierId       BigInt    @map("supplier_id") @db.UnsignedBigInt
+  orderDate        DateTime  @map("order_date") @db.Date
+  expectedDate     DateTime? @map("expected_date") @db.Date
+  status           String    @default("DRAFT") @db.VarChar(24)
+  createdByUserId  BigInt    @map("created_by_user_id") @db.UnsignedBigInt
+  approvedByUserId BigInt?   @map("approved_by_user_id") @db.UnsignedBigInt
+  approvedAt       DateTime? @map("approved_at") @db.DateTime(3)
+  notes            String?   @db.Text
+  currency         String    @default("LKR") @db.Char(3)
+  subtotal         Decimal   @default(0) @db.Decimal(13, 2)
+  taxAmount        Decimal   @default(0) @map("tax_amount") @db.Decimal(13, 2)
+  totalAmount      Decimal   @default(0) @map("total_amount") @db.Decimal(13, 2)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy  User     @relation("PurchaseOrderCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  approvedBy User?    @relation("PurchaseOrderApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  items         PurchaseOrderItem[]
+  goodsReceipts GoodsReceipt[]
+  statusHistory PurchaseOrderStatusHistory[]
+
+  @@index([supplierId, orderDate], map: "idx_purchase_orders_supplier_date")
+  @@index([status, orderDate], map: "idx_purchase_orders_status_date")
+  @@index([createdByUserId], map: "idx_purchase_orders_creator")
+  @@index([approvedByUserId], map: "idx_purchase_orders_approver")
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  purchaseOrderId BigInt  @map("purchase_order_id") @db.UnsignedBigInt
+  lineNumber      Int     @map("line_number") @db.UnsignedSmallInt
+  medicineId      BigInt  @map("medicine_id") @db.UnsignedBigInt
+  orderedQuantity Decimal @map("ordered_quantity") @db.Decimal(14, 3)
+  unitCost        Decimal @map("unit_cost") @db.Decimal(13, 2)
+  taxRate         Decimal @default(0) @map("tax_rate") @db.Decimal(7, 4)
+  lineTotal       Decimal @map("line_total") @db.Decimal(13, 2)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medicine      Medicine      @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  goodsReceiptItems GoodsReceiptItem[]
+
+  @@unique([purchaseOrderId, lineNumber], map: "uq_purchase_order_items_line")
+  @@index([medicineId], map: "idx_purchase_order_items_medicine")
+  @@map("purchase_order_items")
+}
+
+model PurchaseOrderStatusHistory {
+  id              BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  purchaseOrderId BigInt   @map("purchase_order_id") @db.UnsignedBigInt
+  fromStatus      String?  @map("from_status") @db.VarChar(24)
+  toStatus        String   @map("to_status") @db.VarChar(24)
+  changedByUserId BigInt   @map("changed_by_user_id") @db.UnsignedBigInt
+  changedAt       DateTime @default(now()) @map("changed_at") @db.DateTime(3)
+  note            String?  @db.VarChar(500)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  changedBy     User          @relation("PurchaseOrderStatusChanger", fields: [changedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([purchaseOrderId, changedAt], map: "idx_po_status_history_order_time")
+  @@index([changedByUserId], map: "idx_po_status_history_user")
+  @@map("purchase_order_status_history")
+}
+
+model GoodsReceipt {
+  id                     BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  receiptNumber          String   @unique(map: "uq_goods_receipts_number") @map("receipt_number") @db.VarChar(48)
+  purchaseOrderId        BigInt   @map("purchase_order_id") @db.UnsignedBigInt
+  supplierDeliveryNumber String?  @map("supplier_delivery_number") @db.VarChar(80)
+  receivedByUserId       BigInt   @map("received_by_user_id") @db.UnsignedBigInt
+  receivedAt             DateTime @default(now()) @map("received_at") @db.DateTime(3)
+  status                 String   @default("DRAFT") @db.VarChar(24)
+  notes                  String?  @db.Text
+  createdAt              DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  receivedBy    User          @relation("GoodsReceiptReceiver", fields: [receivedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  items GoodsReceiptItem[]
+
+  @@index([purchaseOrderId, receivedAt], map: "idx_goods_receipts_order_date")
+  @@index([receivedByUserId], map: "idx_goods_receipts_receiver")
+  @@index([status], map: "idx_goods_receipts_status")
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptItem {
+  id                  BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  goodsReceiptId      BigInt  @map("goods_receipt_id") @db.UnsignedBigInt
+  lineNumber          Int     @map("line_number") @db.UnsignedSmallInt
+  purchaseOrderItemId BigInt  @map("purchase_order_item_id") @db.UnsignedBigInt
+  medicineBatchId     BigInt  @map("medicine_batch_id") @db.UnsignedBigInt
+  receivedQuantity    Decimal @map("received_quantity") @db.Decimal(14, 3)
+  actualUnitCost      Decimal @map("actual_unit_cost") @db.Decimal(13, 2)
+
+  goodsReceipt      GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  purchaseOrderItem PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medicineBatch     MedicineBatch     @relation(fields: [medicineBatchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  stockMovement StockMovement? @relation("GoodsReceiptStockMovement")
+
+  @@unique([goodsReceiptId, lineNumber], map: "uq_goods_receipt_items_line")
+  @@index([purchaseOrderItemId], map: "idx_goods_receipt_items_po_item")
+  @@index([medicineBatchId], map: "idx_goods_receipt_items_batch")
+  @@map("goods_receipt_items")
 }
