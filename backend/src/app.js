@@ -1,0 +1,71 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+
+// Import middlewares
+import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
+import errorMiddleware from "./middleware/errorMiddleware.js";
+import prisma from "./config/database.js";
+import { createCustomerRouter } from "./routes/customerRoutes.js";
+
+const app = express();
+
+// Security middleware
+app.use(helmet());
+
+// CORS configuration
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+// Request parsing middleware
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// HTTP request logging
+if (process.env.NODE_ENV !== "test") {
+  app.use(morgan("dev"));
+}
+
+// Health check endpoint
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "MediPharm API is running",
+    data: {
+      status: "OK",
+      environment: process.env.NODE_ENV || "development",
+    },
+  });
+});
+
+// Database connection test
+app.get("/api/health/db", async (req, res, next) => {
+  try {
+    const result = await prisma.$queryRaw`SELECT 1 AS connected`;
+
+    res.status(200).json({
+      success: true,
+      message: "Database query executed successfully",
+      data: {
+        connected: Number(result[0].connected),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use("/api/v1/customers", createCustomerRouter(prisma));
+
+// Handle undefined routes
+app.use(notFoundMiddleware);
+
+// Global error handler (must be registered last)
+app.use(errorMiddleware);
+
+export default app;
