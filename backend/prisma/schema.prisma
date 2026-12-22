@@ -10,17 +10,18 @@ datasource db {
 }
 
 model User {
-  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  username     String?   @unique(map: "uq_users_username") @db.VarChar(80)
-  email        String?   @unique(map: "uq_users_email") @db.VarChar(254)
-  passwordHash String    @map("password_hash") @db.VarChar(255)
-  displayName  String    @map("display_name") @db.VarChar(160)
-  employeeId   BigInt?   @unique(map: "uq_users_employee_id") @map("employee_id") @db.UnsignedBigInt
-  customerId   BigInt?   @unique(map: "uq_users_customer_id") @map("customer_id") @db.UnsignedBigInt
-  isActive     Boolean   @default(true) @map("is_active")
-  lastLoginAt  DateTime? @map("last_login_at") @db.DateTime(3)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  username          String?   @unique(map: "uq_users_username") @db.VarChar(80)
+  email             String?   @unique(map: "uq_users_email") @db.VarChar(254)
+  passwordHash      String    @map("password_hash") @db.VarChar(255)
+  displayName       String    @map("display_name") @db.VarChar(160)
+  employeeId        BigInt?   @unique(map: "uq_users_employee_id") @map("employee_id") @db.UnsignedBigInt
+  customerId        BigInt?   @unique(map: "uq_users_customer_id") @map("customer_id") @db.UnsignedBigInt
+  isActive          Boolean   @default(true) @map("is_active")
+  lastLoginAt       DateTime? @map("last_login_at") @db.DateTime(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  passwordChangedAt DateTime? @map("password_changed_at") @db.DateTime(3)
 
   employee Employee? @relation(fields: [employeeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   customer Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -249,6 +250,7 @@ model MedicineBatch {
   createdByUserId BigInt   @map("created_by_user_id") @db.UnsignedBigInt
   createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  purchasePrice   Decimal  @map("purchase_price") @db.Decimal(13, 2)
 
   medicine             Medicine                  @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   createdBy            User                      @relation("MedicineBatchCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -423,6 +425,7 @@ model PurchaseOrder {
   @@index([status, orderDate], map: "idx_purchase_orders_status_date")
   @@index([createdByUserId], map: "idx_purchase_orders_creator")
   @@index([approvedByUserId], map: "idx_purchase_orders_approver")
+  @@index([orderDate], map: "idx_purchase_orders_order_date")
   @@map("purchase_orders")
 }
 
@@ -604,6 +607,7 @@ model Sale {
   @@index([customerId, soldAt], map: "idx_sales_customer_date")
   @@index([cashierUserId, soldAt], map: "idx_sales_cashier_date")
   @@index([status, soldAt], map: "idx_sales_status_date")
+  @@index([soldAt], map: "idx_sales_sold_at")
   @@map("sales")
 }
 
@@ -658,6 +662,8 @@ model SalePayment {
   saleId           BigInt    @map("sale_id") @db.UnsignedBigInt
   paymentMethod    String    @map("payment_method") @db.VarChar(24)
   amount           Decimal   @db.Decimal(13, 2)
+  tenderedAmount   Decimal   @map("tendered_amount") @db.Decimal(13, 2)
+  changeAmount     Decimal   @default(0) @map("change_amount") @db.Decimal(13, 2)
   status           String    @default("PENDING") @db.VarChar(24)
   reference        String?   @db.VarChar(120)
   receivedAt       DateTime? @map("received_at") @db.DateTime(3)
@@ -696,6 +702,7 @@ model SalesReturn {
   @@index([status, requestedAt], map: "idx_sales_returns_status_date")
   @@index([requestedByUserId], map: "idx_sales_returns_requester")
   @@index([processedByUserId], map: "idx_sales_returns_processor")
+  @@index([requestedAt], map: "idx_sales_returns_requested_at")
   @@map("sales_returns")
 }
 
