@@ -47,9 +47,9 @@ model User {
   reviewedPrescriptions         Prescription[]         @relation("PrescriptionReviewer")
   uploadedPrescriptionDocuments PrescriptionDocument[] @relation("PrescriptionDocumentUploader")
 
-  requestedSalesReturns  SalesReturn[] @relation("SalesReturnRequester")
-  processedSalesReturns  SalesReturn[] @relation("SalesReturnProcessor")
-  processedSaleRefunds   SaleRefund[]  @relation("SaleRefundProcessor")
+  requestedSalesReturns SalesReturn[] @relation("SalesReturnRequester")
+  processedSalesReturns SalesReturn[] @relation("SalesReturnProcessor")
+  processedSaleRefunds  SaleRefund[]  @relation("SaleRefundProcessor")
 
   salesAsCashier       Sale[]        @relation("SaleCashier")
   recordedSalePayments SalePayment[] @relation("SalePaymentRecorder")
@@ -302,13 +302,7 @@ model StockMovement {
 
   salesReturnItem SalesReturnItem? @relation("SalesReturnStockMovement", fields: [salesReturnItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
-  stockAdjustmentItem StockAdjustmentItem? @relation(
-    "StockAdjustmentStockMovement",
-    fields: [stockAdjustmentItemId],
-    references: [id],
-    onDelete: Restrict,
-    onUpdate: Cascade
-  )
+  stockAdjustmentItem StockAdjustmentItem? @relation("StockAdjustmentStockMovement", fields: [stockAdjustmentItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([batchId, occurredAt], map: "idx_stock_movements_batch_time")
   @@index([actorUserId, occurredAt], map: "idx_stock_movements_actor_time")
@@ -371,6 +365,7 @@ model StockAdjustmentItem {
 
   stockAdjustment StockAdjustment @relation(fields: [stockAdjustmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   batch           MedicineBatch   @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  stockMovement   StockMovement?  @relation("StockAdjustmentStockMovement")
 
   @@unique([stockAdjustmentId, batchId, stockBucket], map: "uq_stock_adjustment_items_batch_bucket")
   @@index([stockAdjustmentId], map: "idx_stock_adjustment_items_adjustment")
@@ -602,8 +597,8 @@ model Sale {
   customer Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   cashier  User      @relation("SaleCashier", fields: [cashierUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
-  items    SaleItem[]
-  payments SalePayment[]
+  items        SaleItem[]
+  payments     SalePayment[]
   salesReturns SalesReturn[]
 
   @@index([customerId, soldAt], map: "idx_sales_customer_date")
@@ -677,7 +672,6 @@ model SalePayment {
   @@map("sale_payments")
 }
 
-
 model SalesReturn {
   id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
   returnNumber      String    @unique(map: "uq_sales_returns_number") @map("return_number") @db.VarChar(48)
@@ -725,15 +719,15 @@ model SalesReturnItem {
 }
 
 model SaleRefund {
-  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  salesReturnId    BigInt    @map("sales_return_id") @db.UnsignedBigInt
-  processedByUserId BigInt   @map("processed_by_user_id") @db.UnsignedBigInt
-  paymentMethod    String    @map("payment_method") @db.VarChar(24)
-  amount           Decimal   @db.Decimal(13, 2)
-  status           String    @default("PENDING") @db.VarChar(24)
-  reference        String?   @db.VarChar(120)
-  processedAt      DateTime? @map("processed_at") @db.DateTime(3)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  salesReturnId     BigInt    @map("sales_return_id") @db.UnsignedBigInt
+  processedByUserId BigInt    @map("processed_by_user_id") @db.UnsignedBigInt
+  paymentMethod     String    @map("payment_method") @db.VarChar(24)
+  amount            Decimal   @db.Decimal(13, 2)
+  status            String    @default("PENDING") @db.VarChar(24)
+  reference         String?   @db.VarChar(120)
+  processedAt       DateTime? @map("processed_at") @db.DateTime(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
 
   salesReturn SalesReturn @relation(fields: [salesReturnId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   processedBy User        @relation("SaleRefundProcessor", fields: [processedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -742,4 +736,3 @@ model SaleRefund {
   @@index([processedByUserId], map: "idx_sale_refunds_processor")
   @@map("sale_refunds")
 }
-
