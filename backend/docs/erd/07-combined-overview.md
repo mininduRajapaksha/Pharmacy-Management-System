@@ -8,6 +8,7 @@ erDiagram
     VARCHAR email UK
     BIGINT employee_id FK
     BIGINT customer_id FK
+    DATETIME(3) passwordChangedAt
   }
   ROLES {
     BIGINT id PK
@@ -44,6 +45,7 @@ erDiagram
     BIGINT created_by_user_id FK
     VARCHAR batch_number
     DATE expiry_date
+    DECIMAL(13,2) purchasePrice
   }
   BATCH_STOCK {
     BIGINT batch_id PK, FK
@@ -148,6 +150,8 @@ erDiagram
     BIGINT id PK
     BIGINT sale_id FK
     BIGINT recorded_by_user_id FK
+    DECIMAL(13,2) tenderedAmount
+    DECIMAL(13,2) changeAmount
   }
   SALES_RETURNS {
     BIGINT id PK

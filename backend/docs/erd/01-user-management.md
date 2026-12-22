@@ -11,6 +11,7 @@ erDiagram
     BIGINT customer_id FK
     BOOLEAN is_active
     DATETIME last_login_at
+    DATETIME(3) passwordChangedAt
   }
   ROLES {
     BIGINT id PK

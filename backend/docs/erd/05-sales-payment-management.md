@@ -40,6 +40,8 @@ erDiagram
     BIGINT recorded_by_user_id FK
     VARCHAR payment_method
     DECIMAL amount
+    DECIMAL(13,2) tenderedAmount
+    DECIMAL(13,2) changeAmount
     VARCHAR status
     VARCHAR reference
   }

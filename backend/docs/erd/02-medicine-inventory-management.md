@@ -27,6 +27,7 @@ erDiagram
     VARCHAR batch_number
     DATE manufactured_on
     DATE expiry_date
+    DECIMAL(13,2) purchasePrice
     VARCHAR status
     BIGINT created_by_user_id FK
   }
