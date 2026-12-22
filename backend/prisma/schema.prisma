@@ -43,8 +43,8 @@ model User {
   purchaseOrderChanges   PurchaseOrderStatusHistory[] @relation("PurchaseOrderStatusChanger")
   receivedGoodsReceipts  GoodsReceipt[]               @relation("GoodsReceiptReceiver")
 
-  createdPrescriptions  Prescription[]         @relation("PrescriptionCreator")
-  reviewedPrescriptions Prescription[]         @relation("PrescriptionReviewer")
+  createdPrescriptions          Prescription[]         @relation("PrescriptionCreator")
+  reviewedPrescriptions         Prescription[]         @relation("PrescriptionReviewer")
   uploadedPrescriptionDocuments PrescriptionDocument[] @relation("PrescriptionDocumentUploader")
 
   salesAsCashier       Sale[]        @relation("SaleCashier")
@@ -117,7 +117,7 @@ model Customer {
   user User?
 
   prescriptions Prescription[]
-  sales Sale[]
+  sales         Sale[]
 
   @@index([name], map: "idx_customers_name")
   @@index([phone], map: "idx_customers_phone")
@@ -226,8 +226,8 @@ model Medicine {
   batches            MedicineBatch[]
   inventoryAlerts    InventoryAlert[]
   purchaseOrderItems PurchaseOrderItem[]
-  prescriptionItems PrescriptionItem[]
-  saleItems         SaleItem[]
+  prescriptionItems  PrescriptionItem[]
+  saleItems          SaleItem[]
 
   @@index([name], map: "idx_medicines_name")
   @@index([categoryId], map: "idx_medicines_category")
@@ -246,8 +246,8 @@ model MedicineBatch {
   createdAt       DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
-  medicine             Medicine              @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdBy            User                  @relation("MedicineBatchCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medicine             Medicine                  @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy            User                      @relation("MedicineBatchCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   batchStock           BatchStock?
   stockMovements       StockMovement[]
   inventoryAlerts      InventoryAlert[]
@@ -514,9 +514,9 @@ model Prescription {
   createdAt              DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt              DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
 
-  customer  Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdBy User     @relation("PrescriptionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  reviewedBy User?   @relation("PrescriptionReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy  User     @relation("PrescriptionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewedBy User?    @relation("PrescriptionReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   documents PrescriptionDocument[]
   items     PrescriptionItem[]
@@ -546,15 +546,15 @@ model PrescriptionDocument {
 }
 
 model PrescriptionItem {
-  id                  BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  prescriptionId      BigInt   @map("prescription_id") @db.UnsignedBigInt
-  lineNumber          Int      @map("line_number") @db.UnsignedSmallInt
-  medicineId          BigInt   @map("medicine_id") @db.UnsignedBigInt
-  prescribedQuantity  Decimal  @map("prescribed_quantity") @db.Decimal(14, 3)
-  dosageInstructions  String   @map("dosage_instructions") @db.VarChar(500)
-  durationDays        Int?     @map("duration_days") @db.UnsignedSmallInt
-  notes               String?  @db.VarChar(500)
-  createdAt           DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  prescriptionId     BigInt   @map("prescription_id") @db.UnsignedBigInt
+  lineNumber         Int      @map("line_number") @db.UnsignedSmallInt
+  medicineId         BigInt   @map("medicine_id") @db.UnsignedBigInt
+  prescribedQuantity Decimal  @map("prescribed_quantity") @db.Decimal(14, 3)
+  dosageInstructions String   @map("dosage_instructions") @db.VarChar(500)
+  durationDays       Int?     @map("duration_days") @db.UnsignedSmallInt
+  notes              String?  @db.VarChar(500)
+  createdAt          DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   medicine     Medicine     @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -567,23 +567,23 @@ model PrescriptionItem {
 }
 
 model Sale {
-  id                  BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  saleNumber          String    @unique(map: "uq_sales_sale_number") @map("sale_number") @db.VarChar(48)
-  invoiceNumber       String    @unique(map: "uq_sales_invoice_number") @map("invoice_number") @db.VarChar(48)
-  customerId          BigInt?   @map("customer_id") @db.UnsignedBigInt
+  id                   BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  saleNumber           String   @unique(map: "uq_sales_sale_number") @map("sale_number") @db.VarChar(48)
+  invoiceNumber        String   @unique(map: "uq_sales_invoice_number") @map("invoice_number") @db.VarChar(48)
+  customerId           BigInt?  @map("customer_id") @db.UnsignedBigInt
   customerNameSnapshot String?  @map("customer_name_snapshot") @db.VarChar(160)
-  cashierUserId       BigInt    @map("cashier_user_id") @db.UnsignedBigInt
-  status              String    @default("DRAFT") @db.VarChar(24)
-  soldAt              DateTime  @default(now()) @map("sold_at") @db.DateTime(3)
-  currency            String    @default("LKR") @db.Char(3)
-  subtotal            Decimal   @default(0) @db.Decimal(13, 2)
-  discountAmount      Decimal   @default(0) @map("discount_amount") @db.Decimal(13, 2)
-  taxAmount           Decimal   @default(0) @map("tax_amount") @db.Decimal(13, 2)
-  totalAmount         Decimal   @default(0) @map("total_amount") @db.Decimal(13, 2)
-  notes               String?   @db.Text
-  idempotencyKey      String?   @unique(map: "uq_sales_idempotency_key") @map("idempotency_key") @db.VarChar(100)
-  createdAt           DateTime  @default(now()) @map("created_at") @db.DateTime(3)
-  updatedAt           DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  cashierUserId        BigInt   @map("cashier_user_id") @db.UnsignedBigInt
+  status               String   @default("DRAFT") @db.VarChar(24)
+  soldAt               DateTime @default(now()) @map("sold_at") @db.DateTime(3)
+  currency             String   @default("LKR") @db.Char(3)
+  subtotal             Decimal  @default(0) @db.Decimal(13, 2)
+  discountAmount       Decimal  @default(0) @map("discount_amount") @db.Decimal(13, 2)
+  taxAmount            Decimal  @default(0) @map("tax_amount") @db.Decimal(13, 2)
+  totalAmount          Decimal  @default(0) @map("total_amount") @db.Decimal(13, 2)
+  notes                String?  @db.Text
+  idempotencyKey       String?  @unique(map: "uq_sales_idempotency_key") @map("idempotency_key") @db.VarChar(100)
+  createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.DateTime(3)
 
   customer Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   cashier  User      @relation("SaleCashier", fields: [cashierUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -598,22 +598,22 @@ model Sale {
 }
 
 model SaleItem {
-  id                 BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
-  saleId             BigInt   @map("sale_id") @db.UnsignedBigInt
-  lineNumber         Int      @map("line_number") @db.UnsignedSmallInt
-  medicineId         BigInt   @map("medicine_id") @db.UnsignedBigInt
-  prescriptionItemId BigInt?  @map("prescription_item_id") @db.UnsignedBigInt
-  medicineCodeSnapshot String @map("medicine_code_snapshot") @db.VarChar(48)
-  medicineNameSnapshot String @map("medicine_name_snapshot") @db.VarChar(200)
-  quantity           Decimal  @db.Decimal(14, 3)
-  unitPrice          Decimal  @map("unit_price") @db.Decimal(13, 2)
-  discountAmount     Decimal  @default(0) @map("discount_amount") @db.Decimal(13, 2)
-  taxAmount          Decimal  @default(0) @map("tax_amount") @db.Decimal(13, 2)
-  lineTotal          Decimal  @map("line_total") @db.Decimal(13, 2)
-  createdAt          DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  id                   BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  saleId               BigInt   @map("sale_id") @db.UnsignedBigInt
+  lineNumber           Int      @map("line_number") @db.UnsignedSmallInt
+  medicineId           BigInt   @map("medicine_id") @db.UnsignedBigInt
+  prescriptionItemId   BigInt?  @map("prescription_item_id") @db.UnsignedBigInt
+  medicineCodeSnapshot String   @map("medicine_code_snapshot") @db.VarChar(48)
+  medicineNameSnapshot String   @map("medicine_name_snapshot") @db.VarChar(200)
+  quantity             Decimal  @db.Decimal(14, 3)
+  unitPrice            Decimal  @map("unit_price") @db.Decimal(13, 2)
+  discountAmount       Decimal  @default(0) @map("discount_amount") @db.Decimal(13, 2)
+  taxAmount            Decimal  @default(0) @map("tax_amount") @db.Decimal(13, 2)
+  lineTotal            Decimal  @map("line_total") @db.Decimal(13, 2)
+  createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
-  sale             Sale             @relation(fields: [saleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  medicine         Medicine         @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  sale             Sale              @relation(fields: [saleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  medicine         Medicine          @relation(fields: [medicineId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   prescriptionItem PrescriptionItem? @relation(fields: [prescriptionItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   batchAllocations SaleItemBatchAllocation[]
