@@ -47,6 +47,10 @@ model User {
   reviewedPrescriptions         Prescription[]         @relation("PrescriptionReviewer")
   uploadedPrescriptionDocuments PrescriptionDocument[] @relation("PrescriptionDocumentUploader")
 
+  requestedSalesReturns  SalesReturn[] @relation("SalesReturnRequester")
+  processedSalesReturns  SalesReturn[] @relation("SalesReturnProcessor")
+  processedSaleRefunds   SaleRefund[]  @relation("SaleRefundProcessor")
+
   salesAsCashier       Sale[]        @relation("SaleCashier")
   recordedSalePayments SalePayment[] @relation("SalePaymentRecorder")
 
@@ -295,6 +299,16 @@ model StockMovement {
   saleBatchAllocation SaleItemBatchAllocation? @relation("SaleAllocationStockMovement", fields: [saleBatchAllocationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   goodsReceiptItem GoodsReceiptItem? @relation("GoodsReceiptStockMovement", fields: [goodsReceiptItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  salesReturnItem SalesReturnItem? @relation("SalesReturnStockMovement", fields: [salesReturnItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  stockAdjustmentItem StockAdjustmentItem? @relation(
+    "StockAdjustmentStockMovement",
+    fields: [stockAdjustmentItemId],
+    references: [id],
+    onDelete: Restrict,
+    onUpdate: Cascade
+  )
 
   @@index([batchId, occurredAt], map: "idx_stock_movements_batch_time")
   @@index([actorUserId, occurredAt], map: "idx_stock_movements_actor_time")
@@ -590,6 +604,7 @@ model Sale {
 
   items    SaleItem[]
   payments SalePayment[]
+  salesReturns SalesReturn[]
 
   @@index([customerId, soldAt], map: "idx_sales_customer_date")
   @@index([cashierUserId, soldAt], map: "idx_sales_cashier_date")
@@ -634,6 +649,8 @@ model SaleItemBatchAllocation {
   saleItem SaleItem      @relation(fields: [saleItemId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   batch    MedicineBatch @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  salesReturnItems SalesReturnItem[]
+
   stockMovement StockMovement? @relation("SaleAllocationStockMovement")
 
   @@unique([saleItemId, batchId], map: "uq_sale_batch_allocations_item_batch")
@@ -659,3 +676,70 @@ model SalePayment {
   @@index([recordedByUserId], map: "idx_sale_payments_recorder")
   @@map("sale_payments")
 }
+
+
+model SalesReturn {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  returnNumber      String    @unique(map: "uq_sales_returns_number") @map("return_number") @db.VarChar(48)
+  saleId            BigInt    @map("sale_id") @db.UnsignedBigInt
+  status            String    @default("PENDING") @db.VarChar(24)
+  reason            String    @db.VarChar(500)
+  requestedByUserId BigInt    @map("requested_by_user_id") @db.UnsignedBigInt
+  processedByUserId BigInt?   @map("processed_by_user_id") @db.UnsignedBigInt
+  requestedAt       DateTime  @default(now()) @map("requested_at") @db.DateTime(3)
+  processedAt       DateTime? @map("processed_at") @db.DateTime(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  sale        Sale  @relation(fields: [saleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  requestedBy User  @relation("SalesReturnRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  processedBy User? @relation("SalesReturnProcessor", fields: [processedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  items   SalesReturnItem[]
+  refunds SaleRefund[]
+
+  @@index([saleId, requestedAt], map: "idx_sales_returns_sale_date")
+  @@index([status, requestedAt], map: "idx_sales_returns_status_date")
+  @@index([requestedByUserId], map: "idx_sales_returns_requester")
+  @@index([processedByUserId], map: "idx_sales_returns_processor")
+  @@map("sales_returns")
+}
+
+model SalesReturnItem {
+  id                        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  salesReturnId             BigInt   @map("sales_return_id") @db.UnsignedBigInt
+  saleItemBatchAllocationId BigInt   @map("sale_item_batch_allocation_id") @db.UnsignedBigInt
+  quantity                  Decimal  @db.Decimal(14, 3)
+  disposition               String   @db.VarChar(24)
+  refundAmount              Decimal  @map("refund_amount") @db.Decimal(13, 2)
+  createdAt                 DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  salesReturn             SalesReturn             @relation(fields: [salesReturnId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  saleItemBatchAllocation SaleItemBatchAllocation @relation(fields: [saleItemBatchAllocationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  stockMovement StockMovement? @relation("SalesReturnStockMovement")
+
+  @@index([salesReturnId], map: "idx_sales_return_items_return")
+  @@index([saleItemBatchAllocationId], map: "idx_sales_return_items_allocation")
+  @@map("sales_return_items")
+}
+
+model SaleRefund {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  salesReturnId    BigInt    @map("sales_return_id") @db.UnsignedBigInt
+  processedByUserId BigInt   @map("processed_by_user_id") @db.UnsignedBigInt
+  paymentMethod    String    @map("payment_method") @db.VarChar(24)
+  amount           Decimal   @db.Decimal(13, 2)
+  status           String    @default("PENDING") @db.VarChar(24)
+  reference        String?   @db.VarChar(120)
+  processedAt      DateTime? @map("processed_at") @db.DateTime(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  salesReturn SalesReturn @relation(fields: [salesReturnId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  processedBy User        @relation("SaleRefundProcessor", fields: [processedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([salesReturnId, status], map: "idx_sale_refunds_return_status")
+  @@index([processedByUserId], map: "idx_sale_refunds_processor")
+  @@map("sale_refunds")
+}
+
