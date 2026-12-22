@@ -222,7 +222,7 @@ model Medicine {
   sellingPrice         Decimal  @map("selling_price") @db.Decimal(13, 2)
   reorderLevel         Decimal  @default(0) @map("reorder_level") @db.Decimal(14, 3)
   prescriptionRequired Boolean  @default(false) @map("prescription_required")
-  customerVisible      Boolean? @map("customer_visible")
+  customerVisible      Boolean  @default(false) @map("customer_visible")
   isActive             Boolean  @default(true) @map("is_active")
   createdAt            DateTime @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.DateTime(3)
