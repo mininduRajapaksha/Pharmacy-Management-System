@@ -51,3 +51,66 @@ need a running MySQL server.
 Authentication middleware is part of the separate BE-02/BE-03 work and must be
 integrated before exposing customer personal data outside a trusted development
 environment.
+
+## Prescriptions and sales (BE-11 and BE-12)
+
+All endpoints below expect the authentication middleware to set `req.user.id`.
+The creator, reviewer, uploader, and cashier IDs are taken from that verified
+user context, never from request fields.
+
+### Prescriptions
+
+All routes are under `/api/v1/prescriptions`.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/` | Create a pending prescription with medicine items |
+| `GET` | `/` | Search by reference, customer name, or contact number |
+| `GET` | `/:prescriptionId` | View prescription, customer, items, and document metadata |
+| `PATCH` | `/:prescriptionId` | Update a pending prescription and optionally replace its items |
+| `PATCH` | `/:prescriptionId/review` | Verify or reject a pending prescription and record the pharmacist |
+| `POST` | `/:prescriptionId/documents` | Upload a PDF, JPEG, or PNG using multipart field `document` |
+
+Prescription creation takes `customerId`, `referenceNumber`, `prescribedOn`,
+`prescriberName`, optional `expiresOn` and registration number, and one or more
+items (`medicineId`, `prescribedQuantity`, `dosageInstructions`, optional
+duration and notes). References are normalized to uppercase and unique. Only
+active customers and medicines may be used. A created prescription starts as
+`PENDING`; review changes it to `VERIFIED` or `REJECTED` and records the
+authenticated pharmacist and timestamp. Updates and document uploads are
+restricted to pending prescriptions.
+
+Document uploads are limited to 10 MB and checked against PDF/JPEG/PNG file
+signatures. The default local development storage is `backend/storage`, which
+is git-ignored and not exposed as a public static directory. Only opaque storage
+keys and file metadata are stored in MySQL. Replace this adapter with the
+approved private object-storage service before production use.
+
+### Sales
+
+All routes are under `/api/v1/sales`.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/` | Create a multi-item draft sale |
+| `GET` | `/:saleId` | View sale and its line items/payment records |
+
+Create-sale accepts optional `customerId`, optional `prescriptionId`, a
+non-negative `discountAmount`, and an `items` array containing `medicineId`
+and positive `quantity`. Prices are loaded from active medicine records;
+clients cannot set unit prices. The API uses decimal-safe integer arithmetic,
+allocates a sale-level discount across lines, and creates the sale header and
+items in one database transaction. It generates a unique transaction and
+invoice number. An optional `Idempotency-Key` header (up to 100 characters)
+returns the prior sale for an identical retry and rejects reuse for a different
+request.
+
+Sales start as `DRAFT`. This task does not deduct stock, verify prescription
+eligibility, or record payment: those checks and finalization belong to BE-13
+and BE-14. When a prescription is linked, it must belong to the selected
+customer and at least one sale item must match its prescription item. Matched
+sale lines store the prescription-item link.
+
+The backend test suite uses mocked Prisma clients; run `npm test`. `npm run
+build` checks the Express app syntax. A configured MySQL database and the
+database owner's reviewed shared migration are required for live API calls.

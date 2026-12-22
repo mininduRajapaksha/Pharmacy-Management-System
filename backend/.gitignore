@@ -8,6 +8,7 @@ node_modules/
 
 # Generated Prisma Client
 /generated/prisma/
+/storage/
 
 # Logs
 logs/
