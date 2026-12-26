@@ -30,6 +30,7 @@ const pageNames = {
   "stock-receiving": "Stock Receiving",
   suppliers: "Suppliers",
   sales: "Sales",
+  returns: "Returns",
   prescriptions: "Prescriptions",
   customers: "Customers",
   employees: "Employees",
@@ -55,6 +56,7 @@ const breadcrumbSections = {
   "stock-receiving": "Pharmacy",
   suppliers: "Pharmacy",
   sales: "Pharmacy",
+  returns: "Sales",
   prescriptions: "Pharmacy",
   customers: "Pharmacy",
   employees: "Administration",
@@ -252,9 +254,16 @@ export default function PharmacyNavbar() {
         </h1>
 
         <div className="mt-0.5 flex items-center gap-1.5 text-[12px]">
-          <span className="text-muted">
-            {breadcrumbSection}
-          </span>
+          {currentPath === "returns" ? (
+            <Link
+              to="/sales"
+              className="text-muted transition-colors hover:text-primary hover:underline"
+            >
+              {breadcrumbSection}
+            </Link>
+          ) : (
+            <span className="text-muted">{breadcrumbSection}</span>
+          )}
 
           <span className="text-muted">/</span>
 
