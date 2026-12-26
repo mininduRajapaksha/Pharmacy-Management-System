@@ -2,11 +2,14 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import cookieParser from "cookie-parser";
 
 // Import middlewares
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
+import prisma from "./config/database.js";
+import { createCustomerRouter } from "./routes/customerRoutes.js";
+import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
+import { createSaleRouter } from "./routes/saleRoutes.js";
 
 import authRoutes from "./routes/authRoutes.js";
 
@@ -27,9 +30,6 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Cookie parsing middleware
-app.use(cookieParser());
-
 // HTTP request logging
 if (process.env.NODE_ENV !== "test") {
   app.use(morgan("dev"));
@@ -47,7 +47,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-import prisma from "./config/database.js";
 // Database connection test
 app.get("/api/health/db", async (req, res, next) => {
   try {
@@ -67,6 +66,9 @@ app.get("/api/health/db", async (req, res, next) => {
 
 // API routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/customers", createCustomerRouter(prisma));
+app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
+app.use("/api/v1/sales", createSaleRouter(prisma));
 
 // Handle undefined routes
 app.use(notFoundMiddleware);
