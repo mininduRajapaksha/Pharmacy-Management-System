@@ -7,7 +7,6 @@ import {
   UserRoundX,
   UserRound,
   AlertTriangle,
-  Trash2,
   X,
 } from 'lucide-react'
 
@@ -20,6 +19,7 @@ import Toggle from '../../components/common/Toggle'
 import StatusBadge from '../../components/common/StatusBadge'
 import Table from '../../components/common/Table'
 import Pagination from '../../components/common/Pagination'
+import StatCard from '../../components/project-specific/StatCard'
 
 // Initial sample users
 const initialUsers = [
@@ -391,6 +391,7 @@ function PharmacyUsers() {
           description="All accounts"
           icon={Users}
           color="blue"
+          className="h-30"
         />
 
         <StatCard
@@ -399,6 +400,7 @@ function PharmacyUsers() {
           description="Can sign in"
           icon={UserRoundCheck}
           color="green"
+          className="h-30"
         />
 
         <StatCard
@@ -407,6 +409,7 @@ function PharmacyUsers() {
           description="Deactivated accounts"
           icon={UserRoundX}
           color="red"
+          className="h-30"
         />
 
         <StatCard
@@ -415,6 +418,7 @@ function PharmacyUsers() {
           description="Based on last login"
           icon={UserRound}
           color="yellow"
+          className="h-30"
         />
       </div>
 
@@ -676,46 +680,6 @@ function PharmacyUsers() {
         </div>
       )}
 
-    </div>
-  )
-}
-
-// Statistics Card Component
-function StatCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-  color,
-}) {
-  const colors = {
-    blue: 'bg-primary-light text-primary',
-    green: 'bg-success/10 text-success',
-    red: 'bg-danger-light text-danger',
-    yellow: 'bg-warning/10 text-warning',
-  }
-
-  return (
-    <div className="rounded-xl border border-divider bg-white px-5 py-4 shadow-sm">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-muted">
-          {title}
-        </p>
-
-        <div
-          className={`flex size-9 items-center justify-center rounded-lg ${colors[color]}`}
-        >
-          <Icon size={20} />
-        </div>
-      </div>
-
-      <p className="mt-2 text-2xl font-semibold text-body-text">
-        {value}
-      </p>
-
-      <p className="mt-3 text-sm text-muted">
-        {description}
-      </p>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import StatusBadge from "../../../components/common/StatusBadge";
 import SharedTable from "../../../components/common/Table";
 import { Modal as SharedModal } from "../../../components/common/Overlays";
 import Textarea from "../../../components/common/Textarea";
+import StatCard from "../../../components/project-specific/StatCard";
 import { getBatchStatus, getTodayString } from "../PharmacyInventoryData.js";
 
 export function PharmacyInventoryPageIntro({ title, subtitle, actions }) {
@@ -31,16 +32,7 @@ export function PharmacyInventoryButton({ children, variant = "primary", onClick
   );
 }
 
-export function PharmacyInventoryStatCards({ stats, plain = false }) {
-  const colors = {
-    blue: "border-primary/50 bg-white",
-    green: "border-success/50 bg-white",
-    orange: "border-warning/60 bg-white",
-    red: "border-danger/50 bg-white",
-    slate: "border-divider bg-white",
-    teal: "border-primary/40 bg-white",
-  };
-
+export function PharmacyInventoryStatCards({ stats }) {
   return (
     <section className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${stats.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`} aria-label="Summary">
       {stats.map((stat) => {
@@ -48,15 +40,28 @@ export function PharmacyInventoryStatCards({ stats, plain = false }) {
         const noteParts = stat.note?.split("|") ?? [];
         const badge = noteParts.length > 1 ? noteParts[0] : "";
         const note = noteParts.length > 1 ? noteParts[1] : noteParts[0];
+        const color = stat.color === "orange"
+          ? "yellow"
+          : stat.color === "slate"
+            ? "neutral"
+            : stat.color === "teal"
+              ? "blue"
+              : stat.color;
         return (
-          <article className={`flex min-h-[96px] items-start justify-between gap-3 rounded-lg border p-4 ${colors[stat.color] || colors.slate} ${plain ? "min-h-[76px]" : ""}`} key={stat.label}>
-            <div className="flex min-w-0 flex-col">
-              <span className="text-label font-medium text-muted">{stat.label}</span>
-              <strong className="mt-1 text-2xl font-semibold text-body-text">{stat.value}</strong>
-              {stat.note && <small className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">{badge && <span className="rounded-full bg-success/10 px-2 py-0.5 font-medium text-success">{badge}</span>}{note || badge}</small>}
-            </div>
-            {Icon && <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-md ${stat.color === "green" ? "bg-success/10 text-success" : stat.color === "orange" ? "bg-warning/10 text-warning" : stat.color === "red" ? "bg-danger-light text-danger" : stat.color === "slate" ? "bg-table-header text-muted" : "bg-primary-light text-primary"}`}><Icon size={17} strokeWidth={2} /></span>}
-          </article>
+          <StatCard
+            key={stat.label}
+            title={stat.label}
+            value={stat.value}
+            icon={Icon}
+            color={color}
+            className="h-35"
+            description={stat.note ? (
+              <span className="flex flex-wrap items-center gap-1.5">
+                {badge && <span className="rounded-full bg-success/10 px-2 py-0.5 font-medium text-success">{badge}</span>}
+                {note || badge}
+              </span>
+            ) : undefined}
+          />
         );
       })}
     </section>

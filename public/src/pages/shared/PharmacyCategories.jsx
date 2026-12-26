@@ -23,6 +23,7 @@ import {
   Modal,
   ConfirmationDialog,
 } from "../../components/common/Overlays";
+import StatCard from "../../components/project-specific/StatCard";
 
 // Temporary mock data.
 const initialCategories = [
@@ -384,36 +385,40 @@ function PharmacyCategories() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
+        <StatCard
           title="Total Categories"
           value={totalCategories}
           description="All categories"
-          icon={<Tags size={19} />}
-          iconClass="bg-primary-light text-primary"
+          icon={Tags}
+          color="blue"
+          className="h-30"
         />
 
-        <SummaryCard
+        <StatCard
           title="Active"
           value={activeCategories}
           description="Available for medicines"
-          icon={<FolderCheck size={19} />}
-          iconClass="bg-app-background text-success"
+          icon={FolderCheck}
+          color="green"
+          className="h-30"
         />
 
-        <SummaryCard
+        <StatCard
           title="Inactive"
           value={inactiveCategories}
           description="Hidden from new medicines"
-          icon={<FolderX size={19} />}
-          iconClass="bg-danger-light text-danger"
+          icon={FolderX}
+          color="red"
+          className="h-30"
         />
 
-        <SummaryCard
+        <StatCard
           title="Without Medicines"
           value={categoriesWithoutMedicines}
           description="No active medicines"
-          icon={<FolderOpen size={19} />}
-          iconClass="bg-app-background text-warning"
+          icon={FolderOpen}
+          color="yellow"
+          className="h-30"
         />
       </div>
 
@@ -682,37 +687,6 @@ function PharmacyCategories() {
         cancelText="Cancel"
         variant="danger"
       />
-    </div>
-  );
-}
-
-// Summary card component
-function SummaryCard({
-  title,
-  value,
-  description,
-  icon,
-  iconClass,
-}) {
-  return (
-    <div className="rounded-xl border border-divider bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-body font-medium text-body-text">
-          {title}
-        </p>
-
-        <div className={`rounded-md p-2 ${iconClass}`}>
-          {icon}
-        </div>
-      </div>
-
-      <p className="mt-3 text-main-heading font-semibold text-body-text">
-        {value}
-      </p>
-
-      <p className="mt-3 text-body text-muted">
-        {description}
-      </p>
     </div>
   );
 }

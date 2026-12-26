@@ -60,6 +60,7 @@ const navigationSections = [
         name: "POS",
         path: "/pos",
         icon: ShoppingCart,
+        activePaths: ["/pos", "/receipt"],
       },
       {
         name: "Purchases",
@@ -81,6 +82,7 @@ const navigationSections = [
         name: "Sales",
         path: "/sales",
         icon: ChartNoAxesCombined,
+        activePaths: ["/sales", "/returns"],
       },
       {
         name: "Prescriptions",

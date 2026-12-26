@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import {
   UserRound,
   AlertCircle,
@@ -37,6 +38,8 @@ export default function CustomerProfileModal({
   onEdit,
   onRequestToggleStatus,
 }) {
+  const navigate = useNavigate();
+
   if (!customer) return null;
 
   const customerPrescriptions = prescriptions.filter(
@@ -77,10 +80,17 @@ export default function CustomerProfileModal({
       label: "Receipt",
       align: "right",
       render: (row) => (
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary">
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            navigate(`/receipt/${row.invoiceId}`);
+          }}
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+        >
           <Receipt size={14} aria-hidden="true" />
-          {row.invoiceId}
-        </span>
+          View Receipt
+        </button>
       ),
     },
   ];

@@ -57,6 +57,7 @@ const navigationSections = [
         name: "Sales",
         path: "/sales",
         icon: ChartNoAxesCombined,
+        activePaths: ["/sales", "/returns"],
         },
       {
         name: "Prescriptions",
