@@ -8,6 +8,8 @@ import cookieParser from "cookie-parser";
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
 
+import authRoutes from "./routes/authRoutes.js";
+
 const app = express();
 
 // Security middleware
@@ -63,10 +65,8 @@ app.get("/api/health/db", async (req, res, next) => {
   }
 });
 
-// API routes will be registered here.
-// Example:
-// app.use("/api/v1/auth", authRoutes);
-// app.use("/api/v1/medicines", medicineRoutes);
+// API routes
+app.use("/api/v1/auth", authRoutes);
 
 // Handle undefined routes
 app.use(notFoundMiddleware);
