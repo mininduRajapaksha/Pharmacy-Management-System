@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import cookieParser from "cookie-parser";
 
 // Import middlewares
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
@@ -23,6 +24,9 @@ app.use(
 // Request parsing middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Cookie parsing middleware
+app.use(cookieParser());
 
 // HTTP request logging
 if (process.env.NODE_ENV !== "test") {
