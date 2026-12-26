@@ -11,6 +11,8 @@ import { createCustomerRouter } from "./routes/customerRoutes.js";
 import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
 import { createSaleRouter } from "./routes/saleRoutes.js";
 
+import authRoutes from "./routes/authRoutes.js";
+
 const app = express();
 
 // Security middleware
@@ -62,6 +64,8 @@ app.get("/api/health/db", async (req, res, next) => {
   }
 });
 
+// API routes
+app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/customers", createCustomerRouter(prisma));
 app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
 app.use("/api/v1/sales", createSaleRouter(prisma));
