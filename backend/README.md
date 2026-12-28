@@ -42,3 +42,15 @@ Settings endpoints require an authenticated role. Until the authentication middl
 - `GET /api/settings` — allowed for `SUPER_ADMIN`, `ADMIN`, or `PHARMACY_MANAGER`
 - `PUT /api/settings` — allowed for `SUPER_ADMIN` or `ADMIN`
 - `PATCH /api/settings` — allowed for `SUPER_ADMIN` or `ADMIN`
+
+## Reporting, Export, and Audit APIs
+
+- Dashboard: `GET /api/dashboard/summary`, `/medicine-count`, `/sales-count`, `/customer-count`, `/sales/daily`, `/sales/weekly`, `/sales/monthly`, `/low-stock`, `/near-expiry`, and `/recent-activities`.
+- Sales reports: `GET /api/reports/sales/daily`, `/weekly`, `/monthly`, `/range`, `/medicine-wise`, and `/summary`.
+- Inventory/purchase/return reports: `GET /api/reports/inventory`, `/inventory/low-stock`, `/inventory/expiry`, `/purchases`, `/returns`, `/refunds`, and `/summary`.
+- Exports: `GET /api/reports/export/:reportType/:format`, where format is `csv` or `pdf`. Export access is restricted to administrators and pharmacy managers.
+- Audit: `POST /api/audit-logs`, `/medicine-update`, `/stock-adjustment`, `/sale`, `/purchase`; `GET /api/audit-logs` supports search, action, category, user, result, date range, and pagination. Audit reads are restricted to administrators and pharmacy managers.
+
+## Backup and Recovery
+
+`npm run db:backup` uses `mysqldump` and writes timestamped backups to `BACKUP_DIR` (default `backups/`). `npm run db:restore -- backups/pharmacy-YYYYMMDD-HHmmss.sql` restores a selected backup using the `mysql` client. See [BACKUP.md](./BACKUP.md) for retention, scheduling, verification, and recovery procedures.

@@ -4,6 +4,7 @@ import { prisma } from '../db.js';
 import { asyncRoute, badRequest, notFound } from '../errors.js';
 import { medicineCreateSchema, medicineUpdateSchema, parse } from '../middleware/validation.js';
 import { serializeMedicine } from '../serializers.js';
+import { recordAudit } from '../audit.js';
 
 export const medicinesRouter = Router();
 const medicineInclude = { category: true, batches: { select: { quantity: true } } };
@@ -26,6 +27,7 @@ function medicineData(input) {
 medicinesRouter.post('/', asyncRoute(async (request, response) => {
   const input = parse(medicineCreateSchema, request.body);
   const medicine = await prisma.medicine.create({ data: { ...medicineData(input), sku: input.code }, include: medicineInclude });
+  await recordAudit({ request, action: 'Created medicine', target: medicine.name, category: 'Inventory', metadata: { medicineId: medicine.id } });
   response.status(201).json({ data: serializeMedicine(medicine) });
 }));
 
@@ -59,6 +61,7 @@ medicinesRouter.patch('/:id', asyncRoute(async (request, response) => {
   const existing = await prisma.medicine.findUnique({ where: { id: Number(request.params.id) } });
   if (!existing) throw notFound('Medicine not found');
   const medicine = await prisma.medicine.update({ where: { id: existing.id }, data: medicineData(input), include: medicineInclude });
+  await recordAudit({ request, action: 'Updated medicine', target: medicine.name, category: 'Inventory', metadata: { medicineId: medicine.id } });
   response.json({ data: serializeMedicine(medicine) });
 }));
 
@@ -68,5 +71,6 @@ medicinesRouter.patch('/:id/status', asyncRoute(async (request, response) => {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') throw notFound('Medicine not found');
     throw error;
   });
+  await recordAudit({ request, action: medicine.isActive ? 'Activated medicine' : 'Deactivated medicine', target: medicine.name, category: 'Inventory', metadata: { medicineId: medicine.id } });
   response.json({ data: serializeMedicine(medicine) });
 }));
