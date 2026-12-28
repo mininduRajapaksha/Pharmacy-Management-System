@@ -10,6 +10,7 @@ import prisma from "./config/database.js";
 import { createCustomerRouter } from "./routes/customerRoutes.js";
 import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
 import { createSaleRouter } from "./routes/saleRoutes.js";
+import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/authRoutes.js";
 
@@ -29,6 +30,7 @@ app.use(
 // Request parsing middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // HTTP request logging
 if (process.env.NODE_ENV !== "test") {
