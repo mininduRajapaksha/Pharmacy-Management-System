@@ -2,6 +2,7 @@ import {
   loginUser,
   refreshUserSession,
   logoutUser,
+  changeUserPassword
 } from "../services/authService.js";
 
 import {
@@ -107,3 +108,31 @@ export const getMeController = async (req, res) => {
     },
   });
 };
+
+
+export const changePasswordController = async (req, res, next) => {
+  try {
+    // The user ID comes from the verified access token middleware
+    const userId = req.user.id;
+
+    const {
+      currentPassword,
+      newPassword,
+    } = req.body;
+
+    await changeUserPassword({
+      userId,
+      currentPassword,
+      newPassword,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully.",
+      data: {},
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

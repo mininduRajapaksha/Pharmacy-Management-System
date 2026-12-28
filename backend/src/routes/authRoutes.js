@@ -4,14 +4,15 @@ import {
   loginController,
   refreshController,
   logoutController,
-  getMeController
+  getMeController,
+  changePasswordController
 } from "../controllers/authController.js";
 
 import loginRateLimiter from "../middleware/loginRateLimiter.js";
 import validateMiddleware from "../middleware/validateMiddleware.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
-import { loginSchema } from "../validators/authValidator.js";
+import { loginSchema,changePasswordSchema } from "../validators/authValidator.js";
 
 const router = express.Router();
 
@@ -32,5 +33,13 @@ router.post("/logout", logoutController);
 
 //login user profile
 router.get("/me", authMiddleware, getMeController);
+
+// Change password
+router.put(
+  "/change-password",
+  authMiddleware,
+  validateMiddleware(changePasswordSchema),
+  changePasswordController
+);
 
 export default router;
