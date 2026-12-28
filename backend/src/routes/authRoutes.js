@@ -1,14 +1,21 @@
 import express from "express";
 
-import { loginController } from "../controllers/authController.js";
+import {
+  loginController,
+  refreshController,
+  logoutController,
+  getMeController
+} from "../controllers/authController.js";
 
 import loginRateLimiter from "../middleware/loginRateLimiter.js";
 import validateMiddleware from "../middleware/validateMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
 
 import { loginSchema } from "../validators/authValidator.js";
 
 const router = express.Router();
 
+//Login
 // POST /api/v1/auth/login
 router.post(
   "/login",
@@ -16,5 +23,14 @@ router.post(
   validateMiddleware(loginSchema),
   loginController
 );
+
+// Refresh access token
+router.post("/refresh", refreshController);
+
+// Logout
+router.post("/logout", logoutController);
+
+//login user profile
+router.get("/me", authMiddleware, getMeController);
 
 export default router;
