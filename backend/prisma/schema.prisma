@@ -1,0 +1,229 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  PHARMACIST
+  CASHIER
+  PHARMACY_MANAGER
+}
+
+enum SaleStatus {
+  COMPLETED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CANCELLED
+}
+
+enum PurchaseStatus {
+  DRAFT
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  COMPLETED
+  REJECTED
+}
+
+model Role {
+  id          Int        @id @default(autoincrement())
+  name        RoleName   @unique
+  description String?    @db.VarChar(255)
+  users       User[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model User {
+  id             Int          @id @default(autoincrement())
+  firstName      String       @db.VarChar(100)
+  lastName       String       @db.VarChar(100)
+  email          String       @unique @db.VarChar(191)
+  phone          String?      @db.VarChar(30)
+  passwordHash   String       @db.VarChar(255)
+  status         UserStatus   @default(ACTIVE)
+  roleId         Int
+  role           Role         @relation(fields: [roleId], references: [id])
+  sales          Sale[]
+  purchases      Purchase[]
+  auditLogs      AuditLog[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([roleId, status])
+  @@index([lastName, firstName])
+}
+
+model Category {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique @db.VarChar(100)
+  description String?    @db.Text
+  medicines   Medicine[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Medicine {
+  id          Int        @id @default(autoincrement())
+  name        String     @db.VarChar(150)
+  genericName String?    @db.VarChar(150)
+  sku         String     @unique @db.VarChar(50)
+  description String?    @db.Text
+  unitPrice   Decimal    @db.Decimal(10, 2)
+  reorderLevel Int       @default(10)
+  categoryId  Int
+  category    Category   @relation(fields: [categoryId], references: [id])
+  batches     Batch[]
+  saleItems   SaleItem[]
+  purchaseItems PurchaseItem[]
+  returnItems  ReturnItem[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([categoryId])
+  @@index([name])
+}
+
+model Batch {
+  id          Int       @id @default(autoincrement())
+  batchNumber String    @db.VarChar(80)
+  expiryDate  DateTime
+  quantity    Int       @default(0)
+  costPrice   Decimal   @db.Decimal(10, 2)
+  medicineId  Int
+  medicine    Medicine  @relation(fields: [medicineId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([medicineId, batchNumber])
+  @@index([expiryDate])
+}
+
+model Customer {
+  id        Int       @id @default(autoincrement())
+  firstName String    @db.VarChar(100)
+  lastName  String    @db.VarChar(100)
+  phone     String?   @db.VarChar(30)
+  email     String?   @unique @db.VarChar(191)
+  sales     Sale[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Supplier {
+  id          Int        @id @default(autoincrement())
+  name        String     @db.VarChar(150)
+  contactName String?    @db.VarChar(120)
+  email       String?    @db.VarChar(191)
+  phone       String?    @db.VarChar(30)
+  address     String?    @db.Text
+  purchases   Purchase[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Sale {
+  id         Int        @id @default(autoincrement())
+  invoiceNo  String     @unique @db.VarChar(50)
+  status     SaleStatus @default(COMPLETED)
+  total      Decimal    @db.Decimal(10, 2)
+  customerId Int?
+  cashierId  Int
+  customer   Customer?  @relation(fields: [customerId], references: [id])
+  cashier    User       @relation(fields: [cashierId], references: [id])
+  items      SaleItem[]
+  returns    Return[]
+  soldAt     DateTime   @default(now())
+  createdAt  DateTime   @default(now())
+
+  @@index([soldAt, status])
+}
+
+model SaleItem {
+  id         Int      @id @default(autoincrement())
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(10, 2)
+  saleId     Int
+  medicineId Int
+  sale       Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  medicine   Medicine @relation(fields: [medicineId], references: [id])
+}
+
+model Purchase {
+  id         Int            @id @default(autoincrement())
+  orderNo    String         @unique @db.VarChar(50)
+  status     PurchaseStatus @default(DRAFT)
+  total      Decimal        @db.Decimal(10, 2)
+  supplierId Int
+  createdById Int
+  supplier   Supplier       @relation(fields: [supplierId], references: [id])
+  createdBy  User           @relation(fields: [createdById], references: [id])
+  items      PurchaseItem[]
+  orderedAt  DateTime       @default(now())
+  receivedAt DateTime?
+  createdAt  DateTime       @default(now())
+
+  @@index([supplierId, status])
+}
+
+model PurchaseItem {
+  id         Int      @id @default(autoincrement())
+  quantity   Int
+  unitCost   Decimal  @db.Decimal(10, 2)
+  purchaseId Int
+  medicineId Int
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  medicine   Medicine @relation(fields: [medicineId], references: [id])
+}
+
+model Return {
+  id         Int          @id @default(autoincrement())
+  returnNo   String       @unique @db.VarChar(50)
+  status     ReturnStatus  @default(REQUESTED)
+  reason     String?      @db.Text
+  total      Decimal      @db.Decimal(10, 2)
+  saleId     Int
+  sale       Sale         @relation(fields: [saleId], references: [id])
+  items      ReturnItem[]
+  createdAt  DateTime     @default(now())
+}
+
+model ReturnItem {
+  id         Int      @id @default(autoincrement())
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(10, 2)
+  returnId   Int
+  medicineId Int
+  return     Return   @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  medicine   Medicine @relation(fields: [medicineId], references: [id])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  action    String   @db.VarChar(120)
+  target    String   @db.VarChar(191)
+  category  String   @db.VarChar(50)
+  result    String   @db.VarChar(30)
+  metadata  Json?
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([userId, action, createdAt])
+}
