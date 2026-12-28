@@ -63,6 +63,7 @@ model User {
   sales          Sale[]
   purchases      Purchase[]
   auditLogs      AuditLog[]
+  updatedSettings PharmacySettings[]
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
@@ -83,10 +84,15 @@ model Medicine {
   id          Int        @id @default(autoincrement())
   name        String     @db.VarChar(150)
   genericName String?    @db.VarChar(150)
+  code        String     @unique @db.VarChar(50)
   sku         String     @unique @db.VarChar(50)
+  manufacturer String?   @db.VarChar(150)
   description String?    @db.Text
   unitPrice   Decimal    @db.Decimal(10, 2)
+  sellingPrice Decimal   @db.Decimal(10, 2)
   reorderLevel Int       @default(10)
+  isActive    Boolean    @default(true)
+  requiresPrescription Boolean @default(false)
   categoryId  Int
   category    Category   @relation(fields: [categoryId], references: [id])
   batches     Batch[]
@@ -226,4 +232,25 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([userId, action, createdAt])
+}
+
+model PharmacySettings {
+  id                 Int      @id @default(1)
+  pharmacyName       String   @db.VarChar(150)
+  legalName          String?  @db.VarChar(150)
+  registrationNumber String?  @db.VarChar(100)
+  address            String?  @db.Text
+  phone              String?  @db.VarChar(30)
+  email              String?  @db.VarChar(191)
+  taxNumber          String?  @db.VarChar(100)
+  currency           String   @default("USD") @db.VarChar(3)
+  receiptHeader      String?  @db.Text
+  receiptFooter      String?  @db.Text
+  receiptShowLogo    Boolean  @default(true)
+  invoicePrefix      String   @default("INV-") @db.VarChar(20)
+  taxRate            Decimal  @default(0) @db.Decimal(5, 2)
+  updatedById        Int?
+  updatedBy          User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }

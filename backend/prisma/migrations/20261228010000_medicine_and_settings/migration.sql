@@ -1,0 +1,7 @@
+ALTER TABLE `Medicine` ADD COLUMN `code` VARCHAR(50) NULL, ADD COLUMN `manufacturer` VARCHAR(150) NULL, ADD COLUMN `sellingPrice` DECIMAL(10, 2) NULL, ADD COLUMN `isActive` BOOLEAN NOT NULL DEFAULT true, ADD COLUMN `requiresPrescription` BOOLEAN NOT NULL DEFAULT false;
+UPDATE `Medicine` SET `code` = `sku`, `sellingPrice` = `unitPrice` WHERE `code` IS NULL OR `sellingPrice` IS NULL;
+ALTER TABLE `Medicine` MODIFY `code` VARCHAR(50) NOT NULL, MODIFY `sellingPrice` DECIMAL(10, 2) NOT NULL;
+CREATE UNIQUE INDEX `Medicine_code_key` ON `Medicine`(`code`);
+
+CREATE TABLE `PharmacySettings` (`id` INTEGER NOT NULL DEFAULT 1, `pharmacyName` VARCHAR(150) NOT NULL, `legalName` VARCHAR(150) NULL, `registrationNumber` VARCHAR(100) NULL, `address` TEXT NULL, `phone` VARCHAR(30) NULL, `email` VARCHAR(191) NULL, `taxNumber` VARCHAR(100) NULL, `currency` VARCHAR(3) NOT NULL DEFAULT 'USD', `receiptHeader` TEXT NULL, `receiptFooter` TEXT NULL, `receiptShowLogo` BOOLEAN NOT NULL DEFAULT true, `invoicePrefix` VARCHAR(20) NOT NULL DEFAULT 'INV-', `taxRate` DECIMAL(5, 2) NOT NULL DEFAULT 0, `updatedById` INTEGER NULL, `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), `updatedAt` DATETIME(3) NOT NULL, PRIMARY KEY (`id`)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `PharmacySettings` ADD CONSTRAINT `PharmacySettings_updatedById_fkey` FOREIGN KEY (`updatedById`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;

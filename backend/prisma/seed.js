@@ -38,7 +38,7 @@ async function main() {
   const medicines = [];
   for (const [name, genericName, sku, category, unitPrice] of medicineInputs) {
     medicines.push(await prisma.medicine.upsert({
-      where: { sku }, update: {}, create: { name, genericName, sku, unitPrice, categoryId: categoryByName.get(category).id, reorderLevel: 30 },
+      where: { sku }, update: {}, create: { name, genericName, code: sku, sku, manufacturer: 'MediPharm Labs', unitPrice, sellingPrice: unitPrice, categoryId: categoryByName.get(category).id, reorderLevel: 30, isActive: true, requiresPrescription: category === 'Antibiotic' || category === 'Diabetes' },
     }));
   }
   for (const [index, medicine] of medicines.entries()) {
@@ -57,6 +57,7 @@ async function main() {
     where: { orderNo: 'PO-SEED-001' }, update: {}, create: { orderNo: 'PO-SEED-001', status: PurchaseStatus.RECEIVED, total: 425, supplierId: supplier.id, createdById: admin.id, receivedAt: new Date(), items: { create: [{ medicineId: medicines[0].id, quantity: 50, unitCost: 5.5 }, { medicineId: medicines[1].id, quantity: 100, unitCost: 2.1 }] } },
   });
   await prisma.auditLog.create({ data: { action: 'Seeded sample data', target: sale.invoiceNo, category: 'System', result: 'Success', userId: admin.id } });
+  await prisma.pharmacySettings.upsert({ where: { id: 1 }, update: {}, create: { id: 1, pharmacyName: 'MediPharm Pharmacy', legalName: 'MediPharm Pharmacy (Pvt) Ltd', address: 'Colombo, Sri Lanka', phone: '+94112345678', email: 'info@medipharm.local', currency: 'USD', receiptHeader: 'Thank you for choosing MediPharm', receiptFooter: 'No returns without receipt', invoicePrefix: 'INV-', taxRate: 0 } });
   console.log('Seed complete: roles, super admin, categories, medicines, batches, customer, supplier, sale, purchase, and audit log created.');
 }
 

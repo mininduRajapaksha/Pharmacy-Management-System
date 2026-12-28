@@ -13,3 +13,25 @@ export function serializeEmployee(employee) {
     updatedAt: employee.updatedAt,
   };
 }
+
+export function serializeMedicine(medicine) {
+  const stockQuantity = medicine.batches?.reduce((total, batch) => total + batch.quantity, 0) ?? 0;
+  return {
+    id: medicine.id,
+    name: medicine.name,
+    genericName: medicine.genericName,
+    code: medicine.code,
+    sku: medicine.sku,
+    manufacturer: medicine.manufacturer,
+    description: medicine.description,
+    sellingPrice: Number(medicine.sellingPrice),
+    reorderLevel: medicine.reorderLevel,
+    isActive: medicine.isActive,
+    requiresPrescription: medicine.requiresPrescription,
+    category: medicine.category,
+    stockQuantity,
+    stockAvailable: stockQuantity > 0,
+    createdAt: medicine.createdAt,
+    updatedAt: medicine.updatedAt,
+  };
+}

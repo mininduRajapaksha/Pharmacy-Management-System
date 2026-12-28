@@ -24,3 +24,21 @@ The API listens on port `4000` by default.
 - `DELETE /api/employees/:id` — delete employee
 
 Health checks are available at `/api/health` and `/api/health/db`.
+
+## Medicine API
+
+- `POST /api/medicines` — create a medicine
+- `GET /api/medicines` — paginated search/filter by `search`, `categoryId`, `isActive`, and `stockAvailable`
+- `GET /api/medicines/:id` — view medicine details and current stock
+- `PATCH /api/medicines/:id` — update medicine data
+- `PATCH /api/medicines/:id/status` — activate/deactivate a medicine
+
+Medicine records store code, manufacturer, selling price, reorder level, prescription requirement, and active status.
+
+## System Settings API
+
+Settings endpoints require an authenticated role. Until the authentication middleware is connected, provide `x-user-role` for local API testing:
+
+- `GET /api/settings` — allowed for `SUPER_ADMIN`, `ADMIN`, or `PHARMACY_MANAGER`
+- `PUT /api/settings` — allowed for `SUPER_ADMIN` or `ADMIN`
+- `PATCH /api/settings` — allowed for `SUPER_ADMIN` or `ADMIN`
