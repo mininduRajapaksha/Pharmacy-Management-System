@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload, ImagePlus, Building2, ReceiptText } from "lucide-react";
 
 import Button from "../../components/common/Button";
@@ -33,22 +33,17 @@ function PharmacySystemSettings() {
 
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
+  const logoPreviewUrl = useRef(null);
 
   const [pharmacySaved, setPharmacySaved] = useState(false);
   const [receiptSaved, setReceiptSaved] = useState(false);
 
-  // Create and clean up the uploaded logo preview URL.
+  // Release the active preview URL when this page unmounts.
   useEffect(() => {
-    if (!logoFile) {
-      setLogoPreview(null);
-      return;
-    }
-
-    const previewUrl = URL.createObjectURL(logoFile);
-    setLogoPreview(previewUrl);
-
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [logoFile]);
+    return () => {
+      if (logoPreviewUrl.current) URL.revokeObjectURL(logoPreviewUrl.current);
+    };
+  }, []);
 
   function handlePharmacyChange(field, value) {
     setPharmacyInfo((previous) => ({
@@ -78,6 +73,9 @@ function PharmacySystemSettings() {
       return;
     }
 
+    if (logoPreviewUrl.current) URL.revokeObjectURL(logoPreviewUrl.current);
+    logoPreviewUrl.current = URL.createObjectURL(file);
+    setLogoPreview(logoPreviewUrl.current);
     setLogoFile(file);
     setPharmacySaved(false);
   }

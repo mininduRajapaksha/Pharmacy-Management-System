@@ -7,7 +7,6 @@ import {
   UserRoundX,
   UserRound,
   AlertTriangle,
-  Trash2,
   X,
 } from 'lucide-react'
 
