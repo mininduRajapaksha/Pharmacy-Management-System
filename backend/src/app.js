@@ -61,7 +61,6 @@ app.use("/api/v1/suppliers", supplierRoutes);
 app.use("/api/v1/purchase-orders", purchaseOrderRoutes);
 app.use("/api/v1/goods-receipts", goodsReceiptRoutes);
 app.use("/api/v1/alerts", inventoryAlertRoutes);
-
 import prisma from "./config/database.js";
 // Database connection test
 app.get("/api/health/db", async (req, res, next) => {
