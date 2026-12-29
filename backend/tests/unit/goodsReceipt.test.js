@@ -67,3 +67,31 @@ test("receipt input rejects invalid calendar dates and repeated batch lines", ()
     false
   );
 });
+
+test("receipt input records damaged quantities without accepting more than received", () => {
+  const item = {
+    purchaseOrderItemId: "10",
+    batchNumber: "B-2",
+    manufacturedOn: "2026-01-01",
+    expiryDate: "2027-01-01",
+    receivedQuantity: "10",
+    damagedQuantity: "2.5",
+  };
+
+  const valid = createGoodsReceiptSchema.safeParse({
+    purchaseOrderId: "4",
+    items: [item],
+  });
+  assert.equal(valid.success, true);
+  if (valid.success) {
+    assert.equal(valid.data.items[0].damagedQuantity, "2.5");
+  }
+
+  assert.equal(
+    createGoodsReceiptSchema.safeParse({
+      purchaseOrderId: "4",
+      items: [{ ...item, damagedQuantity: "10.001" }],
+    }).success,
+    false
+  );
+});

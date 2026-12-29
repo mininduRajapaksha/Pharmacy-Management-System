@@ -35,9 +35,12 @@ const createInventoryRepository = (database = prisma) => ({
         CAST(m.id AS CHAR) AS id,
         m.code,
         m.name,
+        c.name AS category,
         m.generic_name AS genericName,
         m.base_unit AS baseUnit,
+        CAST(m.selling_price AS CHAR) AS sellingPrice,
         CAST(m.reorder_level AS CHAR) AS reorderLevel,
+        m.is_active AS isActive,
         CAST(COALESCE(SUM(
           CASE WHEN b.id IS NOT NULL AND b.status <> 'REMOVED'
             THEN COALESCE(s.quantity_saleable, 0) + COALESCE(s.quantity_quarantined, 0)
@@ -54,6 +57,7 @@ const createInventoryRepository = (database = prisma) => ({
             ELSE 0 END
         ), 0) AS CHAR) AS quantityQuarantined
       FROM medicines AS m
+      LEFT JOIN medicine_categories AS c ON c.id = m.category_id
       LEFT JOIN medicine_batches AS b ON b.medicine_id = m.id
       LEFT JOIN batch_stock AS s ON s.batch_id = b.id
       WHERE (${medicineId} IS NULL OR m.id = ${medicineId})
@@ -63,7 +67,9 @@ const createInventoryRepository = (database = prisma) => ({
           OR m.name LIKE CONCAT('%', ${search}, '%')
           OR COALESCE(m.generic_name, '') LIKE CONCAT('%', ${search}, '%')
         )
-      GROUP BY m.id, m.code, m.name, m.generic_name, m.base_unit, m.reorder_level
+      GROUP BY
+        m.id, m.code, m.name, c.name, m.generic_name, m.base_unit,
+        m.selling_price, m.reorder_level, m.is_active
       HAVING (
         ${availability} IS NULL
         OR (${availability} = 'in_stock' AND quantityAvailable > 0)

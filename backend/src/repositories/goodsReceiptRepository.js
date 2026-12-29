@@ -34,6 +34,7 @@ const receiptSelect = {
       purchaseOrderItemId: true,
       medicineBatchId: true,
       receivedQuantity: true,
+      damagedQuantity: true,
       actualUnitCost: true,
       purchaseOrderItem: {
         select: {
@@ -85,6 +86,14 @@ const dateOnly = (date) => date.toISOString().slice(0, 10);
 const toMilliunits = (value) => {
   const [whole, fraction = ""] = String(value).split(".");
   return BigInt(whole) * 1000n + BigInt(fraction.padEnd(3, "0"));
+};
+
+const fromMilliunits = (value) => {
+  const whole = value / 1000n;
+  const fraction = String(value % 1000n)
+    .padStart(3, "0")
+    .replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : String(whole);
 };
 
 export const validateReceiptQuantities = (
@@ -250,6 +259,7 @@ export const createGoodsReceiptRepository = (
           purchaseOrderItemId: BigInt(line.purchaseOrderItemId),
           medicineBatchId: batch.id,
           receivedQuantity: line.receivedQuantity,
+          damagedQuantity: line.damagedQuantity ?? "0",
           actualUnitCost,
         });
       }
@@ -260,6 +270,9 @@ export const createGoodsReceiptRepository = (
           purchaseOrderId,
           supplierDeliveryNumber: input.supplierDeliveryNumber ?? null,
           receivedByUserId: actorUserId,
+          ...(input.receivedAt && {
+            receivedAt: new Date(`${input.receivedAt}T00:00:00.000Z`),
+          }),
           status: "DRAFT",
           notes: input.notes ?? null,
           items: { create: resolvedLines },
@@ -280,6 +293,7 @@ export const createGoodsReceiptRepository = (
         select: {
           id: true,
           purchaseOrderId: true,
+          receivedAt: true,
           status: true,
           items: {
             select: {
@@ -287,6 +301,7 @@ export const createGoodsReceiptRepository = (
               purchaseOrderItemId: true,
               medicineBatchId: true,
               receivedQuantity: true,
+              damagedQuantity: true,
             },
           },
         },
@@ -299,6 +314,7 @@ export const createGoodsReceiptRepository = (
         select: {
           id: true,
           purchaseOrderId: true,
+          receivedAt: true,
           status: true,
           items: {
             select: {
@@ -306,6 +322,7 @@ export const createGoodsReceiptRepository = (
               purchaseOrderItemId: true,
               medicineBatchId: true,
               receivedQuantity: true,
+              damagedQuantity: true,
             },
           },
         },
@@ -340,18 +357,26 @@ export const createGoodsReceiptRepository = (
       validateReceiptQuantities(order.items, previousReceipts, receipt.items);
 
       for (const item of receipt.items) {
-        await stock.recordReceipt(transaction, {
-          batchId: item.medicineBatchId,
-          actorUserId,
-          quantity: String(item.receivedQuantity),
-          sourceId: item.id,
-          note: `Goods receipt ${id}`,
-        });
+        const acceptedQuantity =
+          toMilliunits(item.receivedQuantity) -
+          toMilliunits(item.damagedQuantity);
+        if (acceptedQuantity > 0n) {
+          await stock.recordReceipt(transaction, {
+            batchId: item.medicineBatchId,
+            actorUserId,
+            quantity: fromMilliunits(acceptedQuantity),
+            sourceId: item.id,
+            note: `Goods receipt ${id}`,
+          });
+        }
       }
 
       await transaction.goodsReceipt.update({
         where: { id },
-        data: { status: "POSTED", receivedAt: clock() },
+        data: {
+          status: "POSTED",
+          receivedAt: receipt.receivedAt ?? clock(),
+        },
       });
       await completePurchaseOrderIfFullyReceived(
         transaction,

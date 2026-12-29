@@ -8,6 +8,7 @@ import Textarea from "../../../components/common/Textarea";
 
 function createReceivingLines(order) {
   return order.items.map((item) => ({
+    purchaseOrderItemId: item.databaseId,
     medicineCode: item.medicineCode,
     medicine: item.medicine,
     ordered: item.ordered - item.received,
@@ -23,12 +24,28 @@ function createReceivingLines(order) {
 export default function PharmacyInventoryStockReceivingPage({ data, selectedOrderNumber, onSelectOrder, onReceive, notify }) {
   const eligibleOrders = data.orders.filter((order) => ["Approved", "Partially Received"].includes(order.status));
   const selectedOrder = eligibleOrders.find((order) => order.number === selectedOrderNumber) || eligibleOrders[0] || null;
-  const [lines, setLines] = useState(() => selectedOrder ? createReceivingLines(selectedOrder) : []);
+  const selectedOrderKey = selectedOrder
+    ? `${selectedOrder.number}:${selectedOrder.items.map((item) => `${item.databaseId}-${item.ordered}-${item.received}`).join(",")}`
+    : "";
+  const [receivingForm, setReceivingForm] = useState(() => ({
+    orderKey: selectedOrderKey,
+    lines: selectedOrder ? createReceivingLines(selectedOrder) : [],
+    notes: "",
+    reviewing: false,
+    error: "",
+  }));
+  const form = receivingForm.orderKey === selectedOrderKey
+    ? receivingForm
+    : {
+        orderKey: selectedOrderKey,
+        lines: selectedOrder ? createReceivingLines(selectedOrder) : [],
+        notes: "",
+        reviewing: false,
+        error: "",
+      };
+  const { lines, notes, reviewing, error } = form;
   const [barcode, setBarcode] = useState("");
   const [receiptDate, setReceiptDate] = useState(getTodayString());
-  const [notes, setNotes] = useState("");
-  const [reviewing, setReviewing] = useState(false);
-  const [error, setError] = useState("");
   const barcodeRef = useRef(null);
   const completedRecords = data.receipts.length;
   const pendingOrders = data.orders.filter((order) => ["Approved", "Partially Received"].includes(order.status)).length;
@@ -39,6 +56,32 @@ export default function PharmacyInventoryStockReceivingPage({ data, selectedOrde
     { label: "Completed Orders", value: completedOrders.toLocaleString(), note: "Fully received and stocked", color: "green", icon: CheckCircle2 },
   ];
   const totalAccepted = lines.reduce((sum, line) => sum + Math.max(0, Number(line.quantity || 0) - Number(line.damaged || 0)), 0);
+
+  function updateForm(updates) {
+    setReceivingForm((current) => {
+      const currentForm = current.orderKey === selectedOrderKey
+        ? current
+        : {
+            orderKey: selectedOrderKey,
+            lines: selectedOrder ? createReceivingLines(selectedOrder) : [],
+            notes: "",
+            reviewing: false,
+            error: "",
+          };
+      return { ...currentForm, ...updates };
+    });
+  }
+
+  function setLines(update) {
+    const currentLines = form.lines;
+    updateForm({
+      lines: typeof update === "function" ? update(currentLines) : update,
+    });
+  }
+
+  const setError = (value) => updateForm({ error: value });
+  const setReviewing = (value) => updateForm({ reviewing: value });
+  const setNotes = (value) => updateForm({ notes: value });
 
   function updateLine(index, key, value) {
     setLines((current) => current.map((line, lineIndex) => lineIndex === index ? { ...line, [key]: value } : line));
@@ -59,7 +102,6 @@ export default function PharmacyInventoryStockReceivingPage({ data, selectedOrde
       setError("Enter a received quantity for at least one medicine.");
       return;
     }
-    const seenBatchNumbers = new Set(data.batches.map((batch) => batch.number.toLowerCase()));
     for (const line of lines) {
       const received = Number(line.quantity || 0);
       const damaged = Number(line.damaged || 0);
@@ -72,24 +114,19 @@ export default function PharmacyInventoryStockReceivingPage({ data, selectedOrde
         return;
       }
       if (received === 0) continue;
-      if (received > damaged) {
+      if (received > 0) {
         if (!line.batch.trim() || !line.manufactured || !line.expiry) {
           setError(`Batch number, manufacturing date, and expiry date are required for ${line.medicine}.`);
           return;
         }
-        if (seenBatchNumbers.has(line.batch.trim().toLowerCase())) {
-          setError(`Batch number ${line.batch} is already registered.`);
+        if (line.manufactured >= line.expiry || line.manufactured > getTodayString()) {
+          setError(`Check manufacturing and expiry dates for ${line.medicine}.`);
           return;
         }
-        if (line.expiry <= getTodayString() || line.manufactured >= line.expiry || line.manufactured > getTodayString()) {
-          setError(`Check manufacturing and future expiry dates for ${line.medicine}.`);
-          return;
-        }
-        seenBatchNumbers.add(line.batch.trim().toLowerCase());
       }
     }
-    if (!totalAccepted) {
-      setError("At least one undamaged unit must be received into inventory.");
+    if (!changedLines.length) {
+      setError("At least one unit must be recorded as received.");
       return;
     }
     setReviewing(true);
@@ -97,11 +134,15 @@ export default function PharmacyInventoryStockReceivingPage({ data, selectedOrde
     notify("Receiving details verified. Confirm to update inventory and batch records.");
   }
 
-  function confirm() {
+  async function confirm() {
     if (!selectedOrder) return;
-    onReceive(selectedOrder.number, lines, receiptDate, notes);
-    setReviewing(false);
-    setError("");
+    try {
+      await onReceive(selectedOrder.number, lines, receiptDate, notes);
+      setReviewing(false);
+      setError("");
+    } catch (receiveError) {
+      setError(receiveError.message);
+    }
   }
 
   function scanBarcode(event) {

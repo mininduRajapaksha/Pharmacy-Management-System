@@ -158,6 +158,7 @@ model UserSession {
   userId           BigInt    @map("user_id") @db.UnsignedBigInt
   /// Hash of the refresh token; the raw token must not be stored in the database.
   refreshTokenHash String    @unique(map: "uq_user_sessions_token_hash") @map("refresh_token_hash") @db.Char(64)
+  rememberMe       Boolean   @default(false) @map("remember_me")
   createdAt        DateTime  @default(now()) @map("created_at") @db.DateTime(3)
   expiresAt        DateTime  @map("expires_at") @db.DateTime(3)
   revokedAt        DateTime? @map("revoked_at") @db.DateTime(3)
@@ -578,6 +579,7 @@ model GoodsReceiptItem {
   purchaseOrderItemId BigInt  @map("purchase_order_item_id") @db.UnsignedBigInt
   medicineBatchId     BigInt  @map("medicine_batch_id") @db.UnsignedBigInt
   receivedQuantity    Decimal @map("received_quantity") @db.Decimal(14, 3)
+  damagedQuantity     Decimal @default(0) @map("damaged_quantity") @db.Decimal(14, 3)
   /// Actual received cost for this line; distinct from the purchase order's estimated unitCost.
   actualUnitCost      Decimal @map("actual_unit_cost") @db.Decimal(13, 2)
 

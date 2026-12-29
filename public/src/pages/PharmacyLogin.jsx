@@ -24,11 +24,12 @@ function PharmacyLogin() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { login, isAuthenticated, loading } = useAuth();
+  const { login, isAuthenticated, loading, startupError } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -90,7 +91,7 @@ function PharmacyLogin() {
   };
 
   // Handle form submission.
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setAuthError("");
 
@@ -99,22 +100,26 @@ function PharmacyLogin() {
     }
 
     // Authenticate using PharmacyAuthContext.
-    const result = login(
-      formData.email,
-      formData.password,
-      rememberMe
-    );
+    setSubmitting(true);
+    try {
+      const result = await login(
+        formData.email,
+        formData.password,
+        rememberMe
+      );
 
-    if (!result.success) {
-      setAuthError(result.message);
-      return;
+      if (!result.success) {
+        setAuthError(result.message);
+        return;
+      }
+
+      const destination =
+        location.state?.from?.pathname || "/dashboard";
+
+      navigate(destination, { replace: true });
+    } finally {
+      setSubmitting(false);
     }
-
-    // Redirect to the originally requested page or Dashboard.
-    const destination =
-      location.state?.from?.pathname || "/dashboard";
-
-    navigate(destination, { replace: true });
   };
 
   return (
@@ -225,12 +230,12 @@ function PharmacyLogin() {
           >
 
             {/* Authentication Error */}
-            {authError && (
+            {(authError || startupError) && (
               <div
                 role="alert"
                 className="rounded-lg border border-danger/20 bg-danger-light px-4 py-3 text-sm text-danger"
               >
-                {authError}
+                {authError || startupError}
               </div>
             )}
 
@@ -346,9 +351,10 @@ function PharmacyLogin() {
             {/* Sign In Button */}
             <button
               type="submit"
-              className="mt-9 h-[46px] w-full rounded-md bg-primary text-sm font-semibold text-white transition hover:bg-primary-dark active:scale-[0.99]"
+              disabled={submitting}
+              className="mt-9 h-[46px] w-full rounded-md bg-primary text-sm font-semibold text-white transition hover:bg-primary-dark active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
             >
-              Sign In
+              {submitting ? "Signing In..." : "Sign In"}
             </button>
 
           </form>

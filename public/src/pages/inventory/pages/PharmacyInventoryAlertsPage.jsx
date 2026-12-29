@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { PharmacyInventoryBadge, PharmacyInventoryButton, PharmacyInventoryPageIntro, PharmacyInventoryPanel, PharmacyInventoryStatCards } from "../components/PharmacyInventoryUI.jsx";
-import { getBatchStatus, getMedicineStock, numberStats } from "../PharmacyInventoryData.js";
+import { getBatchStatus, numberStats } from "../PharmacyInventoryData.js";
 import Select from "../../../components/common/Select";
 
 function AlertRow({ alert, onAction, actionType }) {
@@ -18,19 +18,26 @@ function AlertRow({ alert, onAction, actionType }) {
 
 export function PharmacyInventoryAlertsPage({ data, onDialog, search }) {
   const [filter, setFilter] = useState("All Alerts");
-  const medicines = getMedicineStock(data);
-  const stockAlerts = medicines
-    .filter((medicine) => medicine.stockStatus !== "In Stock")
-    .map((medicine) => ({
-      medicine: medicine.name,
-      code: medicine.code,
-      detail: `${medicine.quantity.toLocaleString()} units remaining (Min: ${medicine.minimum})`,
-      status: medicine.stockStatus,
-      action: medicine.quantity === 0 ? "Create PO" : "View Alert",
+  const stockAlerts = data.alerts
+    .filter((alert) => alert.type === "LOW_STOCK")
+    .map((alert) => ({
+      ...alert,
+      detail: `${alert.quantity.toLocaleString()} units remaining (Min: ${alert.minimum})`,
+      stockStatus: alert.quantity === 0 ? "Out of Stock" : "Low Stock",
+      status: alert.quantity === 0 ? "Out of Stock" : "Low Stock",
+      action: alert.quantity === 0 ? "Create PO" : "View Alert",
     }));
   const expiryAlertItems = data.batches
     .map((batch) => ({ ...batch, status: getBatchStatus(batch, data.settings.expiryAlertDays) }))
-    .filter((batch) => batch.status === "Near Expiry" || (batch.status === "Expired" && Number(batch.quantity) > 0))
+    .filter((batch) =>
+      batch.status === "Expired"
+        ? Number(batch.quantity) > 0
+        : data.alerts.some(
+            (alert) =>
+              alert.type === "APPROACHING_EXPIRY" &&
+              alert.batch === batch.number
+          )
+    )
     .map((batch) => ({
       number: batch.number,
       medicine: batch.medicine,

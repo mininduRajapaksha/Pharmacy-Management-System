@@ -25,6 +25,7 @@ const receivedQuantitySchema = decimalString(3, "Received quantity").refine(
   (value) => !/^0(?:\.0+)?$/.test(value),
   "Received quantity must be greater than zero"
 );
+const damagedQuantitySchema = decimalString(3, "Damaged quantity").default("0");
 
 export const createGoodsReceiptSchema = z
   .object({
@@ -33,6 +34,7 @@ export const createGoodsReceiptSchema = z
       .regex(/^[1-9]\d*$/, "Purchase-order ID must be a positive integer"),
     supplierDeliveryNumber: z.string().trim().min(1).max(80).optional().nullable(),
     notes: z.string().trim().max(5000).optional().nullable(),
+    receivedAt: dateSchema.optional(),
     items: z
       .array(
         z
@@ -44,6 +46,7 @@ export const createGoodsReceiptSchema = z
             manufacturedOn: dateSchema,
             expiryDate: dateSchema,
             receivedQuantity: receivedQuantitySchema,
+            damagedQuantity: damagedQuantitySchema,
             actualUnitCost: decimalString(2, "Actual unit cost").optional(),
           })
           .strict()
@@ -51,6 +54,14 @@ export const createGoodsReceiptSchema = z
             message: "Expiry date must be later than manufacturing date",
             path: ["expiryDate"],
           })
+          .refine(
+            (item) =>
+              Number(item.damagedQuantity) <= Number(item.receivedQuantity),
+            {
+              message: "Damaged quantity cannot exceed received quantity",
+              path: ["damagedQuantity"],
+            }
+          )
       )
       .min(1, "At least one received item is required")
       .max(100, "A receipt cannot contain more than 100 items"),

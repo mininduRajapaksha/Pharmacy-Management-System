@@ -25,6 +25,17 @@ npm run db:generate
 npm run db:migrate
 ```
 
+To create the initial administrator, set `ADMIN_EMAIL` and a unique
+`ADMIN_PASSWORD` (at least 12 characters) in your private `.env`, then run:
+
+```powershell
+npm run db:seed-admin
+```
+
+Sign in from the frontend with that email and password. The API issues a
+short-lived access token and rotates its refresh token in an HTTP-only cookie.
+Never commit `.env` or use the example database or JWT values in production.
+
 Run the API:
 
 ```powershell
@@ -39,4 +50,5 @@ The API listens on the port configured by `PORT` (default `5000`). Check `http:/
 npm test
 ```
 
-The unit suite does not require a live database. The health endpoint is public; the pharmacy API routes require a valid bearer token issued by the shared authentication flow. The frontend's demo login does not issue backend API tokens, so authenticated frontend-to-backend flows need that shared auth integration before they can be exercised end to end.
+The unit suite does not require a live database. The health endpoint is public; inventory API routes require a valid bearer
+token issued by the authentication endpoints.

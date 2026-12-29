@@ -10,6 +10,7 @@
     "test": "node --experimental-strip-types --test",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:seed-admin": "node --experimental-strip-types prisma/seedAdmin.js",
     "db:studio": "prisma studio"
   },
   "keywords": [],

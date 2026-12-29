@@ -1,11 +1,13 @@
 import jwt from "jsonwebtoken";
 import { accessTokenExpiresIn } from "../config/authConfig.js";
 
-const JWT_SECRET = process.env.JWT_SECRET;
-
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET is not configured in environment variables");
-}
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not configured in environment variables");
+  }
+  return secret;
+};
 
 // Generate access token
 export const generateAccessToken = (userId) => {
@@ -14,7 +16,7 @@ export const generateAccessToken = (userId) => {
       sub: String(userId),
       type: "access",
     },
-    JWT_SECRET,
+    getJwtSecret(),
     {
       expiresIn: accessTokenExpiresIn,
     }
@@ -23,7 +25,7 @@ export const generateAccessToken = (userId) => {
 
 // Verify access token
 export const verifyAccessToken = (token) => {
-  const decoded = jwt.verify(token, JWT_SECRET);
+  const decoded = jwt.verify(token, getJwtSecret());
 
   if (
     typeof decoded === "string" ||

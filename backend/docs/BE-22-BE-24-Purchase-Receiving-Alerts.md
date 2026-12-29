@@ -64,13 +64,17 @@ Create request:
       "manufacturedOn": "2025-12-01",
       "expiryDate": "2027-12-01",
       "receivedQuantity": "40",
+      "damagedQuantity": "2",
       "actualUnitCost": "2.50"
     }
-  ]
+  ],
+"receivedAt": "2026-01-17"
 }
 ```
 
 `actualUnitCost` is optional and defaults to the purchase-order line cost. Existing batch numbers must match the same medicine, manufacturing date, and expiry date; removed batches cannot be received. Confirming a receipt locks its purchase order, rejects quantities above the remaining ordered quantity, and commits the receipt, stock ledger movements, batch balances, and PO completion status in one transaction. Expired or otherwise unsaleable batches are routed to quarantined stock by the shared stock service.
+`damagedQuantity` is optional and defaults to `0`; damaged units count toward the received purchase-order quantity but are excluded from saleable and quarantined stock balances.
+`receivedAt` is an optional `YYYY-MM-DD` date used for receiving history; it defaults to the confirmation date.
 
 ## BE-24 Inventory alerts
 

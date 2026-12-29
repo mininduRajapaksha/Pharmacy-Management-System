@@ -1,146 +1,85 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { apiRequest, setApiAccessToken } from "../services/apiClient";
 
 const AuthContext = createContext(null);
 
-const STORAGE_KEY = "medipharm_auth";
-const PASSWORDS_KEY = "medipharm_demo_passwords";
-
-const demoUsers = [
-  {
-    id: 1,
-    name: "Admin",
-    email: "admin@pharm.lk",
-    password: "123456",
-    role: "admin",
-    designation: "Administrator",
-  },
-  {
-    id: 2,
-    name: "Pharmacy Man",
-    email: "manager@pharm.lk",
-    password: "123456",
-    role: "manager",
-    designation: "Pharmacy Manager",
-  },
-];
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const savedSession =
-        localStorage.getItem(STORAGE_KEY) ||
-        sessionStorage.getItem(STORAGE_KEY);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [startupError, setStartupError] = useState("");
 
-      if (savedSession) {
-        const session = JSON.parse(savedSession);
-        return session.user || null;
-      }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-      sessionStorage.removeItem(STORAGE_KEY);
+  useEffect(() => {
+    let active = true;
+    apiRequest("/auth/refresh", {
+      method: "POST",
+      auth: false,
+      retryOnUnauthorized: false,
+    })
+      .then((session) => {
+        if (!active) return;
+        setApiAccessToken(session.accessToken);
+        setUser(session.user);
+      })
+      .catch((error) => {
+        if (active && error.status !== 401) setStartupError(error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    const onSessionExpired = () => setUser(null);
+    window.addEventListener("pharmacy:session-expired", onSessionExpired);
+    return () => {
+      active = false;
+      window.removeEventListener("pharmacy:session-expired", onSessionExpired);
+    };
+  }, []);
+
+  const login = async (email, password, rememberMe) => {
+    setStartupError("");
+    try {
+      const session = await apiRequest("/auth/login", {
+        method: "POST",
+        auth: false,
+        body: {
+          identifier: email.trim(),
+          password,
+          rememberMe,
+        },
+      });
+      setApiAccessToken(session.accessToken);
+      setUser(session.user);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.message };
     }
-    return null;
+  };
+
+  const logout = async () => {
+    try {
+      await apiRequest("/auth/logout", { method: "POST" });
+    } finally {
+      setApiAccessToken(null);
+      setUser(null);
+    }
+  };
+
+  const updateProfile = () => ({
+    success: false,
+    message: "Profile updates are not connected to the server yet.",
   });
 
-  // Temporary frontend-only login.
-  const login = (email, password, rememberMe) => {
-    let savedPasswords = {};
-    try {
-      savedPasswords = JSON.parse(localStorage.getItem(PASSWORDS_KEY) || "{}");
-    } catch {
-      localStorage.removeItem(PASSWORDS_KEY);
-    }
-
-    const matchedUser = demoUsers.find(
-      (item) =>
-        item.email.toLowerCase() === email.trim().toLowerCase() &&
-        (savedPasswords[item.email.toLowerCase()] || item.password) === password
-    );
-
-    if (!matchedUser) {
-      return {
-        success: false,
-        message: "Invalid email address or password.",
-      };
-    }
-
-    const authenticatedUser = {
-      id: matchedUser.id,
-      name: matchedUser.name,
-      email: matchedUser.email,
-      role: matchedUser.role,
-      designation: matchedUser.designation,
-    };
-
-    // Clear any previous session.
-    localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem(STORAGE_KEY);
-
-    const session = {
-      user: authenticatedUser,
-      // This is a mock session identifier.
-      sessionId: `demo-session-${Date.now()}`,
-    };
-
-    const storage = rememberMe ? localStorage : sessionStorage;
-
-    storage.setItem(STORAGE_KEY, JSON.stringify(session));
-    setUser(authenticatedUser);
-
-    return { success: true };
-  };
-
-  const updateProfile = (updates) => {
-    if (!user) return { success: false, message: "No active session." };
-
-    const updatedUser = { ...user, ...updates };
-    const storage = localStorage.getItem(STORAGE_KEY) ? localStorage : sessionStorage;
-    try {
-      const session = JSON.parse(storage.getItem(STORAGE_KEY) || "{}");
-      storage.setItem(STORAGE_KEY, JSON.stringify({ ...session, user: updatedUser }));
-      setUser(updatedUser);
-      return { success: true };
-    } catch {
-      return { success: false, message: "Could not save profile details." };
-    }
-  };
-
-  const changePassword = (currentPassword, newPassword) => {
-    if (!user) return { success: false, message: "No active session." };
-
-    const account = demoUsers.find((item) => item.id === user.id);
-    let savedPasswords = {};
-    try {
-      savedPasswords = JSON.parse(localStorage.getItem(PASSWORDS_KEY) || "{}");
-    } catch {
-      localStorage.removeItem(PASSWORDS_KEY);
-    }
-
-    const storedPassword = savedPasswords[user.email.toLowerCase()] || account?.password;
-    if (currentPassword !== storedPassword) {
-      return { success: false, message: "Current password is incorrect." };
-    }
-
-    savedPasswords[user.email.toLowerCase()] = newPassword;
-    try {
-      localStorage.setItem(PASSWORDS_KEY, JSON.stringify(savedPasswords));
-      return { success: true };
-    } catch {
-      return { success: false, message: "Could not save the demo password in browser storage." };
-    }
-  };
-
-  const logout = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem(STORAGE_KEY);
-    setUser(null);
-  };
+  const changePassword = () => ({
+    success: false,
+    message: "Password changes are not connected to the server yet.",
+  });
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        loading: false,
+        loading,
+        startupError,
         isAuthenticated: !!user,
         login,
         logout,

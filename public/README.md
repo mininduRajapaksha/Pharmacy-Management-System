@@ -11,12 +11,17 @@ A shared reusable UI component library for all management system projects.
 
 ## Getting Started
 
-Clone the repository and install dependencies:
+Install frontend dependencies and start the Vite server:
 
 ```bash
+cd public
 npm ci
 npm run dev
 ```
+
+The frontend uses `/api/v1` by default. Start the backend on port `5000` as
+described in `backend/README.md`; Vite proxies API requests to it. Configure
+`VITE_API_BASE_URL` in `public/.env.local` if the API is hosted elsewhere.
 
 ## Component Development
 

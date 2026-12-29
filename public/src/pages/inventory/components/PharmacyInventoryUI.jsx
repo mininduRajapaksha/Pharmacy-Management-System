@@ -124,8 +124,9 @@ export function PharmacyInventoryModal({ title, subtitle, onClose, children, foo
 export function PharmacyInventoryFormDialog({ title, subtitle, fields, onClose, onSave, submitLabel = "Save", initialValues = {} }) {
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const requiredField = fields.find((field) => field.required !== false && !String(values[field.name] || "").trim());
     if (requiredField) {
@@ -137,16 +138,19 @@ export function PharmacyInventoryFormDialog({ title, subtitle, fields, onClose, 
       setError(`${invalidNumber.label} must be at least ${invalidNumber.min || 0}.`);
       return;
     }
-    if (values.expiry && values.expiry !== initialValues.expiry && values.expiry <= getTodayString()) {
-      setError("Expiry date must be in the future.");
-      return;
-    }
     if (values.manufactured && values.expiry && values.manufactured >= values.expiry) {
       setError("Manufacturing date must be before the expiry date.");
       return;
     }
-    const result = onSave(values);
-    if (typeof result === "string") setError(result);
+    setSaving(true);
+    try {
+      const result = await onSave(values);
+      if (typeof result === "string") setError(result);
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -173,8 +177,8 @@ export function PharmacyInventoryFormDialog({ title, subtitle, fields, onClose, 
         </div>
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <footer className="flex justify-end gap-3 border-t border-divider pt-4">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit">{submitLabel}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="submit" disabled={saving}>{saving ? "Saving..." : submitLabel}</Button>
         </footer>
       </form>
     </PharmacyInventoryModal>
@@ -188,6 +192,7 @@ export function PharmacyInventoryPurchaseOrderDialog({ onClose, onSave, supplier
   const [notes, setNotes] = useState(order?.notes || "");
   const [items, setItems] = useState(order?.items.map((item) => ({ medicineCode: item.medicineCode, medicine: item.medicine, quantity: String(item.ordered), price: String(item.unitPrice) })) || [{ medicineCode: "", medicine: "", quantity: "", price: "" }]);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const total = items.reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.price || 0), 0);
   const totalQuantity = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
@@ -200,7 +205,7 @@ export function PharmacyInventoryPurchaseOrderDialog({ onClose, onSave, supplier
     }));
   }
 
-  function submit(event, draft = false) {
+  async function submit(event, draft = false) {
     event.preventDefault();
     if (!supplier || !orderDate || !expectedDate || !items.length || items.some((item) => !item.medicineCode || !item.quantity || Number(item.quantity) <= 0 || !item.price || Number(item.price) <= 0)) {
       setError("Choose a supplier, both dates, and complete every medicine item with a positive quantity and price.");
@@ -214,16 +219,24 @@ export function PharmacyInventoryPurchaseOrderDialog({ onClose, onSave, supplier
       setError("Each medicine can only appear once. Update its existing line instead.");
       return;
     }
-    onSave({
-      number: order?.number,
-      supplier,
-      date: orderDate,
-      expectedDate,
-      notes,
-      items: items.map((item) => ({ medicineCode: item.medicineCode, medicine: item.medicine, ordered: Number(item.quantity), received: order?.items.find((existing) => existing.medicineCode === item.medicineCode)?.received || 0, unitPrice: Number(item.price) })),
-      total,
-      draft,
-    });
+    setSaving(true);
+    try {
+      const result = await onSave({
+        number: order?.number,
+        supplier,
+        date: orderDate,
+        expectedDate,
+        notes,
+        items: items.map((item) => ({ medicineCode: item.medicineCode, medicine: item.medicine, quantity: Number(item.quantity), ordered: Number(item.quantity), received: order?.items.find((existing) => existing.medicineCode === item.medicineCode)?.received || 0, unitPrice: Number(item.price) })),
+        total,
+        draft,
+      });
+      if (typeof result === "string") setError(result);
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -248,9 +261,9 @@ export function PharmacyInventoryPurchaseOrderDialog({ onClose, onSave, supplier
         <Textarea label="Order Notes" value={notes} onChange={setNotes} placeholder="Optional notes..." rows={3} />
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         <footer className="flex flex-wrap justify-end gap-3 border-t border-divider pt-4">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="secondary" onClick={(event) => submit(event, order?.status || true)}>{order ? "Save Changes" : "Save as Draft"}</Button>
-          {!order?.status || order.status === "Draft" ? <Button type="submit">{order ? "Submit Order" : "Submit Purchase Order"}</Button> : null}
+          <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="secondary" disabled={saving} onClick={(event) => submit(event, true)}>{saving ? "Saving..." : order ? "Save Changes" : "Save as Draft"}</Button>
+          {!order?.status || order.status === "Draft" ? <Button type="submit" disabled={saving}>{saving ? "Submitting..." : order ? "Submit Order" : "Submit Purchase Order"}</Button> : null}
         </footer>
       </form>
     </PharmacyInventoryModal>
@@ -266,12 +279,13 @@ export function PharmacyInventoryAdjustmentDialog({ data, onClose, onSave }) {
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const batch = eligibleBatches.find((item) => item.number === batchNumber);
-  const currentQuantity = batch?.quantity ?? 0;
+  const currentQuantity = Number(batch?.saleableQuantity ?? batch?.quantity ?? 0);
   const change = Number(quantity || 0) * (direction === "Stock Addition (+)" ? 1 : -1);
   const updatedQuantity = Math.max(0, currentQuantity + change);
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     if (!batch || !reason || !quantity || Number(quantity) <= 0) {
       setError("Select an available batch, quantity, and reason for adjustment.");
@@ -281,8 +295,15 @@ export function PharmacyInventoryAdjustmentDialog({ data, onClose, onSave }) {
       setError("Removal quantity cannot be greater than the batch's available quantity.");
       return;
     }
-    const result = onSave({ medicineCode, batchNumber, direction, quantity: Number(quantity), reason, notes });
-    if (typeof result === "string") setError(result);
+    setSaving(true);
+    try {
+      const result = await onSave({ medicineCode, batchNumber, direction, quantity: Number(quantity), reason, notes });
+      if (typeof result === "string") setError(result);
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -303,7 +324,7 @@ export function PharmacyInventoryAdjustmentDialog({ data, onClose, onSave }) {
           <Textarea className="sm:col-span-2" label="Additional Notes" value={notes} onChange={setNotes} placeholder="Optional notes..." rows={3} />
         </div>
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
-        <footer className="flex justify-end gap-3 border-t border-divider pt-4"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit">Save Adjustment</Button></footer>
+        <footer className="flex justify-end gap-3 border-t border-divider pt-4"><Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save Adjustment"}</Button></footer>
       </form>
     </PharmacyInventoryModal>
   );

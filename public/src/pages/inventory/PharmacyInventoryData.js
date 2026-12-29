@@ -119,11 +119,9 @@ export const batchFields = (data) => [
   { label: "Medicine Name", name: "medicine", options: data.medicines.filter((medicine) => medicine.status === "Active").map((medicine) => medicine.name) },
   { label: "Batch Number", name: "number", placeholder: "e.g. BCH-2026-048" },
   { label: "Initial Quantity", name: "quantity", type: "number", min: 1 },
-  { label: "Supplier", name: "supplier", options: data.suppliers.filter((supplier) => supplier.status === "Active").map((supplier) => supplier.name) },
   { label: "Manufacturing Date", name: "manufactured", type: "date" },
   { label: "Expiry Date", name: "expiry", type: "date" },
   { label: "Purchase Price (LKR)", name: "purchasePrice", type: "number", min: 0.01, step: "0.01" },
-  { label: "Selling Price (LKR)", name: "sellingPrice", type: "number", min: 0.01, step: "0.01" },
 ];
 export const supplierFields = [
   { label: "Supplier Name", name: "name" },
@@ -161,7 +159,9 @@ export function getAvailableQuantity(medicineCode, batches, expiryAlertDays = 30
 
 export function getMedicineStock(data) {
   return data.medicines.map((medicine) => {
-    const quantity = getAvailableQuantity(medicine.code, data.batches, data.settings.expiryAlertDays);
+    const quantity = Number.isFinite(medicine.quantityAvailable)
+      ? medicine.quantityAvailable
+      : getAvailableQuantity(medicine.code, data.batches, data.settings.expiryAlertDays);
     return {
       ...medicine,
       quantity,

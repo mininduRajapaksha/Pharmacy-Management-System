@@ -15,6 +15,7 @@ import supplierRoutes from "./routes/supplierRoutes.js";
 import purchaseOrderRoutes from "./routes/purchaseOrderRoutes.js";
 import goodsReceiptRoutes from "./routes/goodsReceiptRoutes.js";
 import inventoryAlertRoutes from "./routes/inventoryAlertRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/batches", batchRoutes);
 app.use("/api/v1/expiry", expiryRoutes);
 app.use("/api/v1/inventory", inventoryRoutes);

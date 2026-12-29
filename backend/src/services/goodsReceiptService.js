@@ -48,6 +48,7 @@ const serializeGoodsReceipt = (receipt) => ({
     purchaseOrderItemId: String(item.purchaseOrderItemId),
     medicineBatchId: String(item.medicineBatchId),
     receivedQuantity: String(item.receivedQuantity),
+    damagedQuantity: String(item.damagedQuantity ?? "0"),
     actualUnitCost: String(item.actualUnitCost),
     orderedQuantity: item.purchaseOrderItem
       ? String(item.purchaseOrderItem.orderedQuantity)
