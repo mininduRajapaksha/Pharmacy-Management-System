@@ -10,6 +10,7 @@ import prisma from "./config/database.js";
 import { createCustomerRouter } from "./routes/customerRoutes.js";
 import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
 import { createSaleRouter } from "./routes/saleRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/authRoutes.js";
@@ -71,6 +72,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/customers", createCustomerRouter(prisma));
 app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
 app.use("/api/v1/sales", createSaleRouter(prisma));
+app.use("/api/v1/users", userRoutes);
 
 // Handle undefined routes
 app.use(notFoundMiddleware);
