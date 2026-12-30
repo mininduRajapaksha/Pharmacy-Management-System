@@ -4,21 +4,6 @@ import { z } from "zod";
 // Reusable validation fields
 // --------------------------------------------------
 
-const optionalUsername = z.preprocess(
-  (value) => (value === "" ? undefined : value),
-  z.string().trim().min(3, "Username must contain at least 3 characters.")
-    .max(80, "Username cannot exceed 80 characters.")
-    .optional()
-);
-
-const optionalEmail = z.preprocess(
-  (value) => (value === "" ? undefined : value),
-  z.string().trim().email("Please provide a valid email address.")
-    .max(254, "Email cannot exceed 254 characters.")
-    .transform((value) => value.toLowerCase())
-    .optional()
-);
-
 const roleCodesSchema = z
   .array(
     z.string()
@@ -37,32 +22,27 @@ const roleCodesSchema = z
 // POST /api/v1/users
 // --------------------------------------------------
 
-export const createUserSchema = z
-  .object({
-    username: optionalUsername,
+export const createUserSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Please provide a valid email address.")
+    .max(254, "Email cannot exceed 254 characters.")
+    .transform((value) => value.toLowerCase()),
 
-    email: optionalEmail,
+  displayName: z
+    .string()
+    .trim()
+    .min(1, "Display name is required.")
+    .max(160, "Display name cannot exceed 160 characters."),
 
-    displayName: z
-      .string()
-      .trim()
-      .min(1, "Display name is required.")
-      .max(160, "Display name cannot exceed 160 characters."),
+  password: z
+    .string()
+    .min(8, "Password must contain at least 8 characters.")
+    .max(128, "Password cannot exceed 128 characters."),
 
-    password: z
-      .string()
-      .min(8, "Password must contain at least 8 characters.")
-      .max(128, "Password cannot exceed 128 characters."),
-
-    roleCodes: roleCodesSchema,
-  })
-  .refine(
-    (data) => Boolean(data.username || data.email),
-    {
-      message: "At least a username or email address is required.",
-      path: ["username"],
-    }
-  );
+  roleCodes: roleCodesSchema,
+});
 
 // --------------------------------------------------
 // Update User
@@ -71,9 +51,13 @@ export const createUserSchema = z
 
 export const updateUserSchema = z
   .object({
-    username: optionalUsername,
-
-    email: optionalEmail,
+    email: z
+      .string()
+      .trim()
+      .email("Please provide a valid email address.")
+      .max(254, "Email cannot exceed 254 characters.")
+      .transform((value) => value.toLowerCase())
+      .optional(),
 
     displayName: z
       .string()
@@ -84,7 +68,6 @@ export const updateUserSchema = z
   })
   .refine(
     (data) =>
-      data.username !== undefined ||
       data.email !== undefined ||
       data.displayName !== undefined,
     {
