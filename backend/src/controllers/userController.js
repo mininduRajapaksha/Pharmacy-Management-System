@@ -1,4 +1,5 @@
 import userService from "../services/userService.js";
+import serializeBigInt from "../utils/serializeBigInt.js";
 
 import {
   createUserSchema,
@@ -46,7 +47,7 @@ export const createUserController = async (req, res) => {
   return res.status(201).json({
     success: true,
     message: "User created successfully.",
-    data: user,
+    data: serializeBigInt(user),
   });
 };
 
@@ -65,7 +66,7 @@ export const listUsersController = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "Users retrieved successfully.",
-    data: result,
+    data: serializeBigInt(result),
   });
 };
 
@@ -84,7 +85,7 @@ export const getUserByIdController = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "User retrieved successfully.",
-    data: user,
+    data: serializeBigInt(user),
   });
 };
 
@@ -107,7 +108,7 @@ export const updateUserController = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "User updated successfully.",
-    data: user,
+    data: serializeBigInt(user),
   });
 };
 
@@ -129,7 +130,7 @@ export const deactivateUserController = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "User deactivated successfully.",
-    data: user,
+    data: serializeBigInt(user),
   });
 };
 
@@ -156,7 +157,7 @@ export const assignUserRolesController = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "User roles updated successfully.",
-    data: user,
+    data: serializeBigInt(user),
   });
 };
 
@@ -171,6 +172,6 @@ export const getActiveRolesController = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "Available roles retrieved successfully.",
-    data: roles,
+    data: serializeBigInt(roles),
   });
 };
