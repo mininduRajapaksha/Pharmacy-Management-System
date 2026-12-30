@@ -114,3 +114,27 @@ sale lines store the prescription-item link.
 The backend test suite uses mocked Prisma clients; run `npm test`. `npm run
 build` checks the Express app syntax. A configured MySQL database and the
 database owner's reviewed shared migration are required for live API calls.
+
+## BE-13 and BE-14 sale fulfillment
+
+All routes below expect `req.user.id` from authentication middleware.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/v1/sales/:saleId/stock-deduction` | Validate prescription/stock rules, allocate saleable batches FEFO, deduct stock, and record stock movements |
+| `POST` | `/api/v1/sales/:saleId/payments` | Ensure stock deduction, record a payment, calculate paid/balance/change, and complete a fully paid sale |
+| `GET` | `/api/v1/sales/:saleId/bill` | Return bill/receipt data, line items, payments, paid amount, balance due, and change due |
+
+BE-13 rejects expired batches, inactive batches, insufficient stock, unverified
+prescriptions, prescription/customer mismatch, expired prescriptions, and
+prescription-required quantities above the prescribed quantity. It allocates
+the oldest unexpired batch first (FEFO), updates `BatchStock` atomically, creates
+`SaleItemBatchAllocation` rows, and writes `StockMovement` records. Existing
+allocations are replayed safely.
+
+BE-14 accepts `CASH`, `CARD`, or `OTHER`, a positive `amount`, and optional
+`reference`. Partial payments leave the sale `DRAFT`; a full or overpayment
+changes it to `COMPLETED`. Overpayment is returned as `changeDue`. The bill
+endpoint reads the database and includes payment history. This API does not
+integrate an external card gateway; card payments are recorded as completed
+when the caller confirms the external payment.

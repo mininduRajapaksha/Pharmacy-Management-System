@@ -10,6 +10,7 @@ import prisma from "./config/database.js";
 import { createCustomerRouter } from "./routes/customerRoutes.js";
 import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
 import { createSaleRouter } from "./routes/saleRoutes.js";
+import { createSaleFulfillmentRouter } from "./routes/saleFulfillmentRoutes.js";
 
 const app = express();
 
@@ -65,6 +66,7 @@ app.get("/api/health/db", async (req, res, next) => {
 app.use("/api/v1/customers", createCustomerRouter(prisma));
 app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
 app.use("/api/v1/sales", createSaleRouter(prisma));
+app.use("/api/v1/sales", createSaleFulfillmentRouter(prisma));
 
 // Handle undefined routes
 app.use(notFoundMiddleware);
