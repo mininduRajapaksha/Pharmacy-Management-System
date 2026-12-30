@@ -28,6 +28,7 @@ app.use(
 // Request parsing middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // HTTP request logging
 if (process.env.NODE_ENV !== "test") {
@@ -63,6 +64,8 @@ app.get("/api/health/db", async (req, res, next) => {
   }
 });
 
+// API routes
+app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/customers", createCustomerRouter(prisma));
 app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
 app.use("/api/v1/sales", createSaleRouter(prisma));
