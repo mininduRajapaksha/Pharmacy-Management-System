@@ -1,0 +1,144 @@
+import prisma from "../config/database.js";
+
+// --------------------------------------------------
+// Find category by ID
+// --------------------------------------------------
+const findById = async (id) => {
+  return prisma.medicineCategory.findUnique({
+    where: {
+      id: BigInt(id),
+    },
+  });
+};
+
+// --------------------------------------------------
+// Find category by name
+// Used to check duplicate category names
+// --------------------------------------------------
+const findByName = async (name) => {
+  return prisma.medicineCategory.findUnique({
+    where: {
+      name,
+    },
+  });
+};
+
+// --------------------------------------------------
+// Get categories with pagination and filters
+// --------------------------------------------------
+const findMany = async ({
+  page = 1,
+  limit = 10,
+  search,
+  isActive = "all",
+}) => {
+  const where = {};
+
+  if (search) {
+    where.name = {
+      contains: search,
+    };
+  }
+
+  if (isActive !== "all") {
+    where.isActive = isActive === "true";
+  }
+
+  return prisma.medicineCategory.findMany({
+    where,
+    skip: (page - 1) * limit,
+    take: limit,
+    orderBy: [
+      {
+        sortOrder: "asc",
+      },
+      {
+        name: "asc",
+      },
+    ],
+  });
+};
+
+// --------------------------------------------------
+// Count categories using the same filters
+// Used for pagination metadata
+// --------------------------------------------------
+const count = async ({ search, isActive = "all" }) => {
+  const where = {};
+
+  if (search) {
+    where.name = {
+      contains: search,
+    };
+  }
+
+  if (isActive !== "all") {
+    where.isActive = isActive === "true";
+  }
+
+  return prisma.medicineCategory.count({
+    where,
+  });
+};
+
+// --------------------------------------------------
+// Create category
+// --------------------------------------------------
+const create = async (data) => {
+  return prisma.medicineCategory.create({
+    data,
+  });
+};
+
+// --------------------------------------------------
+// Update category details
+// --------------------------------------------------
+const update = async (id, data) => {
+  return prisma.medicineCategory.update({
+    where: {
+      id: BigInt(id),
+    },
+    data,
+  });
+};
+
+// --------------------------------------------------
+// Deactivate category
+// --------------------------------------------------
+const deactivate = async (id) => {
+  return prisma.medicineCategory.update({
+    where: {
+      id: BigInt(id),
+    },
+    data: {
+      isActive: false,
+    },
+  });
+};
+
+// --------------------------------------------------
+// Activate category
+// --------------------------------------------------
+const activate = async (id) => {
+  return prisma.medicineCategory.update({
+    where: {
+      id: BigInt(id),
+    },
+    data: {
+      isActive: true,
+    },
+  });
+};
+
+const medicineCategoryRepository = {
+  findById,
+  findByName,
+  findMany,
+  count,
+  create,
+  update,
+  deactivate,
+  activate,
+};
+
+export default medicineCategoryRepository;
