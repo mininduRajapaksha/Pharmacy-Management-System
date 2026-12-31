@@ -209,6 +209,23 @@ const createUserService = (repository = userRepository, db = prisma) => {
   };
 
   // --------------------------------------------------
+  // Activate user
+  // --------------------------------------------------
+  const activateUser = async (id) => {
+    const user = await repository.findById(id);
+
+    if (!user) {
+      throw createError("User not found.", 404);
+    }
+
+    if (user.isActive) {
+      throw createError("This user is already active.", 400);
+    }
+
+    return repository.activateUser(id);
+  };
+
+  // --------------------------------------------------
   // Replace User Roles
   // PUT /api/v1/users/:id/roles
   // --------------------------------------------------
@@ -275,6 +292,7 @@ const createUserService = (repository = userRepository, db = prisma) => {
     getUserById,
     updateUser,
     deactivateUser,
+    activateUser,
     assignUserRoles,
     getActiveRoles,
   };

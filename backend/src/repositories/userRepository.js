@@ -181,6 +181,18 @@ const createUserRepository = (db = prisma) => {
   };
 
   // --------------------------------------------------
+  // Activate user
+  // --------------------------------------------------
+
+  const activateUser = async (id, client = db) => {
+    return client.user.update({
+      where: { id: BigInt(id) },
+      data: { isActive: true },
+      select: userSelect,
+    });
+  };
+
+  // --------------------------------------------------
   // Remove Existing User Role Assignments
   // --------------------------------------------------
 
@@ -239,6 +251,7 @@ const createUserRepository = (db = prisma) => {
     createUserRoles,
     updateUser,
     deactivateUser,
+    activateUser,
     deleteUserRoles,
     countActiveAdministrators,
     revokeActiveSessions,
