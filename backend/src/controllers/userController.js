@@ -135,6 +135,25 @@ export const deactivateUserController = async (req, res) => {
 };
 
 // --------------------------------------------------
+// Activate User
+// PATCH /api/v1/users/:id/activate
+// --------------------------------------------------
+
+export const activateUserController = async (req, res) => {
+  const params = validateRequest(userIdParamSchema, req.params, res);
+
+  if (!params) return;
+
+  const user = await userService.activateUser(params.id);
+
+  return res.status(200).json({
+    success: true,
+    message: "User activated successfully.",
+    data: serializeBigInt(user),
+  });
+};
+
+// --------------------------------------------------
 // Assign / Replace User Roles
 // PUT /api/v1/users/:id/roles
 // --------------------------------------------------

@@ -9,6 +9,7 @@ import {
   getUserByIdController,
   updateUserController,
   deactivateUserController,
+  activateUserController,
   assignUserRolesController,
   getActiveRolesController,
 } from "../controllers/userController.js";
@@ -39,6 +40,9 @@ router.put("/:id", updateUserController);
 
 // Deactivate a user
 router.patch("/:id/deactivate", deactivateUserController);
+
+//Activate a inactive user
+router.patch("/:id/activate", activateUserController);
 
 // Replace user roles
 router.put("/:id/roles", assignUserRolesController);
