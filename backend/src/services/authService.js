@@ -17,8 +17,10 @@ const createAuthError = (message, statusCode) => {
 
   return error;
 };
-
+// --------------------------------------------------
 // Login service
+// --------------------------------------------------
+
 export const loginUser = async ({ identifier, password }) => {
   // 1. Find user using username or email
   const user = await prisma.user.findFirst({
@@ -225,6 +227,10 @@ export const refreshUserSession = async (refreshToken) => {
   };
 };
 
+// --------------------------------------------------
+//Logout user
+// --------------------------------------------------
+
 export const logoutUser = async (refreshToken) => {
   if (!refreshToken) {
     return;
@@ -243,6 +249,9 @@ export const logoutUser = async (refreshToken) => {
   });
 };
 
+// --------------------------------------------------
+//change password
+// --------------------------------------------------
 
 export const changeUserPassword = async ({
   userId,
@@ -311,4 +320,30 @@ export const changeUserPassword = async ({
   ]);
 
   return true;
+};
+
+// --------------------------------------------------
+// Change Display Name
+// --------------------------------------------------
+
+export const changeUsername = async ({ userId, newUsername }) => {
+  const user = await prisma.user.update({
+    where: {
+      id: BigInt(userId),
+    },
+    data: {
+      displayName: newUsername,
+    },
+    select: {
+      id: true,
+      email: true,
+      displayName: true,
+      isActive: true,
+    },
+  });
+
+  return {
+    ...user,
+    id: user.id.toString(),
+  };
 };

@@ -2,7 +2,8 @@ import {
   loginUser,
   refreshUserSession,
   logoutUser,
-  changeUserPassword
+  changeUserPassword,
+  changeUsername
 } from "../services/authService.js";
 
 import {
@@ -11,7 +12,10 @@ import {
   clearRefreshCookieOptions,
 } from "../config/authConfig.js";
 
-// Login controller
+// --------------------------------------------------
+// Login
+// --------------------------------------------------
+
 export const loginController = async (req, res, next) => {
   try {
     const { identifier, password } = req.body;
@@ -76,6 +80,9 @@ export const refreshController = async (req, res, next) => {
   }
 };
 
+// --------------------------------------------------
+// Logout
+// --------------------------------------------------
 export const logoutController = async (req, res, next) => {
   try {
     const refreshToken = req.cookies?.[refreshCookieName];
@@ -109,6 +116,9 @@ export const getMeController = async (req, res) => {
   });
 };
 
+// --------------------------------------------------
+// Change Password
+// --------------------------------------------------
 
 export const changePasswordController = async (req, res, next) => {
   try {
@@ -136,3 +146,28 @@ export const changePasswordController = async (req, res, next) => {
   }
 };
 
+// --------------------------------------------------
+// Change Username
+// --------------------------------------------------
+
+export const changeUsernameController = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { newUsername } = req.body;
+
+    const user = await changeUsername({
+      userId,
+      newUsername,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Name updated successfully.",
+      data: {
+        user,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};

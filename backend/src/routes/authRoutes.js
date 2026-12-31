@@ -5,14 +5,18 @@ import {
   refreshController,
   logoutController,
   getMeController,
-  changePasswordController
+  changePasswordController,
+  changeUsernameController
 } from "../controllers/authController.js";
 
 import loginRateLimiter from "../middleware/loginRateLimiter.js";
 import validateMiddleware from "../middleware/validateMiddleware.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
-import { loginSchema,changePasswordSchema } from "../validators/authValidator.js";
+import { loginSchema,
+  changePasswordSchema,
+  changeUsernameSchema
+} from "../validators/authValidator.js";
 
 const router = express.Router();
 
@@ -40,6 +44,14 @@ router.put(
   authMiddleware,
   validateMiddleware(changePasswordSchema),
   changePasswordController
+);
+
+// Change username
+router.put(
+  "/change-username",
+  authMiddleware,
+  validateMiddleware(changeUsernameSchema),
+  changeUsernameController
 );
 
 export default router;

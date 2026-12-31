@@ -1,20 +1,32 @@
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import cookieParser from "cookie-parser";
 
 // Import middlewares
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
+
+// Database
 import prisma from "./config/database.js";
+
+// Import routes
 import { createCustomerRouter } from "./routes/customerRoutes.js";
 import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
 import { createSaleRouter } from "./routes/saleRoutes.js";
 import { createSaleFulfillmentRouter } from "./routes/saleFulfillmentRoutes.js";
 
+import userRoutes from "./routes/userRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+
 const app = express();
 
-// Security middleware
+// --------------------------------------------------
+// Security Middleware
+// --------------------------------------------------
+
 app.use(helmet());
 
 // CORS configuration
@@ -25,17 +37,26 @@ app.use(
   })
 );
 
-// Request parsing middleware
+// --------------------------------------------------
+// Request Parsing Middleware
+// --------------------------------------------------
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// HTTP request logging
+// --------------------------------------------------
+// HTTP Request Logging
+// --------------------------------------------------
+
 if (process.env.NODE_ENV !== "test") {
   app.use(morgan("dev"));
 }
 
-// Health check endpoint
+// --------------------------------------------------
+// Health Check
+// --------------------------------------------------
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -64,14 +85,26 @@ app.get("/api/health/db", async (req, res, next) => {
   }
 });
 
-// API routes
+// --------------------------------------------------
+// API Routes
+// --------------------------------------------------
+
 app.use("/api/v1/auth", authRoutes);
+
+app.use("/api/v1/users", userRoutes);
+
 app.use("/api/v1/customers", createCustomerRouter(prisma));
+
 app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
+
 app.use("/api/v1/sales", createSaleRouter(prisma));
+
 app.use("/api/v1/sales", createSaleFulfillmentRouter(prisma));
 
-// Handle undefined routes
+// --------------------------------------------------
+// Error Handling
+// --------------------------------------------------
+
 app.use(notFoundMiddleware);
 
 // Global error handler (must be registered last)
