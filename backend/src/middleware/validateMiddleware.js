@@ -1,6 +1,6 @@
-const validateMiddleware = (schema) => {
+const validateMiddleware = (schema, target = "body") => {
   return (req, res, next) => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(req[target]);
 
     if (!result.success) {
       const errors = result.error.issues.map((issue) => ({
@@ -15,7 +15,14 @@ const validateMiddleware = (schema) => {
       });
     }
 
-    req.body = result.data;
+    // Store validated data
+    req[`validated${target.charAt(0).toUpperCase()}${target.slice(1)}`] =
+      result.data;
+
+    // Keep existing body-validation behaviour
+    if (target === "body") {
+      req.body = result.data;
+    }
 
     next();
   };
