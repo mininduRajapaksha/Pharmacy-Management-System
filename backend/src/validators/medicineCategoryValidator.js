@@ -103,3 +103,27 @@ export const medicineCategoryIdParamSchema = z.object({
       "Category ID must be a positive integer."
     ),
 });
+
+// List medicines assigned to a category
+export const listCategoryMedicinesQuerySchema = z.object({
+  page: z.coerce.number()
+    .int("Page must be an integer.")
+    .min(1, "Page must be at least 1.")
+    .default(1),
+
+  limit: z.coerce.number()
+    .int("Limit must be an integer.")
+    .min(1, "Limit must be at least 1.")
+    .max(100, "Limit cannot exceed 100.")
+    .default(10),
+
+  search: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string()
+      .trim()
+      .max(200, "Search cannot exceed 200 characters.")
+      .optional()
+  ),
+
+  isActive: z.enum(["true", "false", "all"]).default("all"),
+});

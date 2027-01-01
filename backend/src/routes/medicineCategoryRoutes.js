@@ -18,6 +18,8 @@ import {
   updateCategoryController,
   deactivateCategoryController,
   activateCategoryController,
+  getCategoryMedicinesController,
+  listCategoryMedicinesQuerySchema,
 } from "../controllers/medicineCategoryController.js";
 
 const router = Router();
@@ -102,6 +104,15 @@ router.patch(
   authorizeRoles("ADMIN", "MANAGER", "INVENTORY_STAFF"),
   validateMiddleware(medicineCategoryIdParamSchema, "params"),
   activateCategoryController
+);
+
+// Get medicines assigned to a specific category
+router.get(
+  "/:id/medicines",
+  authorizeRoles("ADMIN", "MANAGER", "INVENTORY_STAFF", "PHARMACIST"),
+  validateMiddleware(medicineCategoryIdParamSchema, "params"),
+  validateMiddleware(listCategoryMedicinesQuerySchema, "query"),
+  getCategoryMedicinesController
 );
 
 export default router;

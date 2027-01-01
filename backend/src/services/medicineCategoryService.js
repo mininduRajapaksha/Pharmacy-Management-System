@@ -74,6 +74,47 @@ const getCategoryById = async (id) => {
 };
 
 // --------------------------------------------------
+// Get medicines assigned to a specific category
+// --------------------------------------------------
+const getCategoryMedicines = async (id, query) => {
+  // Check whether the category exists
+  const category = await medicineCategoryRepository.findById(id);
+
+  if (!category) {
+    throw createError("Medicine category not found.", 404);
+  }
+
+  const { page, limit, search, isActive } = query;
+
+  // Retrieve medicines and total count simultaneously
+  const [medicines, total] = await Promise.all([
+    medicineCategoryRepository.findMedicinesByCategory({
+      categoryId: id,
+      page,
+      limit,
+      search,
+      isActive,
+    }),
+
+    medicineCategoryRepository.countMedicinesByCategory({
+      categoryId: id,
+      search,
+      isActive,
+    }),
+  ]);
+
+  return {
+    medicines,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+// --------------------------------------------------
 // Update Medicine Category
 // --------------------------------------------------
 const updateCategory = async (id, data) => {
@@ -145,6 +186,7 @@ const medicineCategoryService = {
   createCategory,
   getAllCategories,
   getCategoryById,
+  getCategoryMedicines,
   updateCategory,
   deactivateCategory,
   activateCategory,

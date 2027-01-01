@@ -81,6 +81,69 @@ const count = async ({ search, isActive = "all" }) => {
   });
 };
 
+// Find medicines assigned to a category
+const findMedicinesByCategory = async ({
+  categoryId,
+  page = 1,
+  limit = 10,
+  search,
+  isActive = "all",
+}) => {
+  const where = {
+    categoryId: BigInt(categoryId),
+  };
+
+  // Search by medicine name, code, or generic name
+  if (search) {
+    where.OR = [
+      { name: { contains: search } },
+      { code: { contains: search } },
+      { genericName: { contains: search } },
+    ];
+  }
+
+  // Filter by active status
+  if (isActive !== "all") {
+    where.isActive = isActive === "true";
+  }
+
+  return prisma.medicine.findMany({
+    where,
+    skip: (page - 1) * limit,
+    take: limit,
+    orderBy: {
+      name: "asc",
+    },
+  });
+};
+
+// --------------------------------------------------
+// Count medicines assigned to a category
+// --------------------------------------------------
+const countMedicinesByCategory = async ({
+  categoryId,
+  search,
+  isActive = "all",
+}) => {
+  const where = {
+    categoryId: BigInt(categoryId),
+  };
+
+  if (search) {
+    where.OR = [
+      { name: { contains: search } },
+      { code: { contains: search } },
+      { genericName: { contains: search } },
+    ];
+  }
+
+  if (isActive !== "all") {
+    where.isActive = isActive === "true";
+  }
+
+  return prisma.medicine.count({ where });
+};
+
 // --------------------------------------------------
 // Create category
 // --------------------------------------------------
@@ -139,6 +202,7 @@ const medicineCategoryRepository = {
   update,
   deactivate,
   activate,
+  countMedicinesByCategory,
 };
 
 export default medicineCategoryRepository;

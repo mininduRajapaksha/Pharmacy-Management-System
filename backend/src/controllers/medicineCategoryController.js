@@ -122,3 +122,23 @@ export const activateCategoryController = async (req, res, next) => {
     next(error);
   }
 };
+
+// Get medicines assigned to a category
+// PATCH /api/v1/medicine-categories/:id/medicines
+export const getCategoryMedicinesController = async (req, res, next) => {
+  try {
+    const result = await medicineCategoryService.getCategoryMedicines(
+      req.validatedParams.id,
+      req.validatedQuery
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Medicines in this category retrieved successfully.",
+      data: serializeBigInt(result.medicines),
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
