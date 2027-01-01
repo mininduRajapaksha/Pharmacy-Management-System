@@ -9,6 +9,7 @@ import {
   updateMedicineCategorySchema,
   listMedicineCategoriesQuerySchema,
   medicineCategoryIdParamSchema,
+  listCategoryMedicinesQuerySchema
 } from "../validators/medicineCategoryValidator.js";
 
 import {
@@ -19,7 +20,6 @@ import {
   deactivateCategoryController,
   activateCategoryController,
   getCategoryMedicinesController,
-  listCategoryMedicinesQuerySchema,
 } from "../controllers/medicineCategoryController.js";
 
 const router = Router();

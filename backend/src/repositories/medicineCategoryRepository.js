@@ -166,6 +166,18 @@ const update = async (id, data) => {
 };
 
 // --------------------------------------------------
+// Count active medicines assigned to a category
+// --------------------------------------------------
+const countActiveMedicinesByCategory = async (categoryId) => {
+  return prisma.medicine.count({
+    where: {
+      categoryId: BigInt(categoryId),
+      isActive: true,
+    },
+  });
+};
+
+// --------------------------------------------------
 // Deactivate category
 // --------------------------------------------------
 const deactivate = async (id) => {
@@ -202,7 +214,9 @@ const medicineCategoryRepository = {
   update,
   deactivate,
   activate,
+  countActiveMedicinesByCategory,
   countMedicinesByCategory,
+  findMedicinesByCategory,
 };
 
 export default medicineCategoryRepository;

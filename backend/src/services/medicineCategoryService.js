@@ -150,9 +150,17 @@ const deactivateCategory = async (id) => {
   }
 
   if (!category.isActive) {
+    throw createError("Medicine category is already inactive.", 400);
+  }
+
+  // Check whether active medicines are assigned
+  const activeMedicineCount =
+    await medicineCategoryRepository.countActiveMedicinesByCategory(id);
+
+  if (activeMedicineCount > 0) {
     throw createError(
-      "Medicine category is already inactive.",
-      400
+      "Cannot deactivate this category because it has active medicines assigned.",
+      409
     );
   }
 
