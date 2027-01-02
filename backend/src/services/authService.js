@@ -94,6 +94,8 @@ export const loginUser = async ({ identifier, password }) => {
   // 8. Calculate refresh token expiry
   const now = new Date();
 
+  // The database session has a seven-day maximum lifetime. Remember Me only
+  // controls whether the browser persists the cookie for that full lifetime.
   const refreshTokenExpiresAt = new Date(
     now.getTime() +
       refreshTokenExpiresDaysConfig * 24 * 60 * 60 * 1000

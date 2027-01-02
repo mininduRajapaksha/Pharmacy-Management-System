@@ -1,4 +1,72 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
+let refreshRequest;
+
+export class PharmacyApiError extends Error {
+  constructor(message, status, errors = []) {
+    super(message);
+    this.name = "PharmacyApiError";
+    this.status = status;
+    this.errors = errors;
+  }
+}
+
+export async function requestPharmacyApi(path, {
+  method = "GET",
+  body,
+  accessToken,
+  credentials = "include",
+  signal,
+} = {}) {
+  const headers = new Headers();
+
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL || "http://localhost:5000"}${path}`, {
+      method,
+      headers,
+      credentials,
+      signal,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new PharmacyApiError("Unable to connect to the MediPharm API.", 0);
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Keep a useful HTTP error when an upstream response is not JSON.
+  }
+
+  if (!response.ok || payload?.success === false) {
+    throw new PharmacyApiError(
+      payload?.message || `Request failed with status ${response.status}.`,
+      response.status,
+      payload?.errors || [],
+    );
+  }
+
+  return payload;
+}
+
+export function refreshPharmacySession(rememberMe = false) {
+  if (!refreshRequest) {
+    refreshRequest = requestPharmacyApi("/api/v1/auth/refresh", {
+      method: "POST",
+      body: { rememberMe: Boolean(rememberMe) },
+    }).finally(() => {
+      refreshRequest = null;
+    });
+  }
+
+  return refreshRequest;
+}
 
 const fallbackData = {
   dashboard: {

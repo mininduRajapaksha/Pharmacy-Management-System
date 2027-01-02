@@ -12,6 +12,8 @@ export const loginSchema = z.object({
     .string()
     .min(1, "Password is required")
     .max(128, "Password is too long"),
+
+  rememberMe: z.boolean().default(false),
 });
 
 // Change password validation

@@ -1,179 +1,219 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import {
+  refreshPharmacySession,
+  requestPharmacyApi,
+} from "../services/pharmacyApi";
 
 const AuthContext = createContext(null);
 
-const STORAGE_KEY = "medipharm_auth";
-const PASSWORDS_KEY = "medipharm_demo_passwords";
-
-const demoUsers = [
-  {
-    id: 1,
-    name: "Admin",
-    email: "admin@ex.lk",
-    password: "123456",
-    role: "admin",
-    designation: "Administrator",
-  },
-  {
-    id: 2,
-    name: "Pharmacy Manager",
-    email: "manager@ex.lk",
-    password: "123456",
-    role: "manager",
-    designation: "Pharmacy Manager",
-  },
-  {
-    id: 3,
-    name: "Pharmacist Mini",
-    email: "pharmacist@ex.lk",
-    password: "123456",
-    role: "pharmacist",
-    designation: "Pharmacist",
-  },
-  {
-    id: 4,
-    name: "Cashier Mini",
-    email: "cashier@ex.lk",
-    password: "123456",
-    role: "cashier",
-    designation: "Cashier",
-  },
-  {
-    id: 5,
-    name: "Inventory Minindu",
-    email: "inventory@ex.lk",
-    password: "123456",
-    role: "inventory_staff",
-    designation: "Inventory Staff",
-  },
-  {
-    id: 6,
-    name: "Customer Mini",
-    email: "customer@ex.lk",
-    password: "123456",
-    role: "customer",
-    designation: "Customer",
-  }
+const ROLE_PRIORITY = [
+  "ADMIN",
+  "MANAGER",
+  "INVENTORY_STAFF",
+  "PHARMACIST",
+  "CASHIER",
+  "CUSTOMER",
 ];
+const REMEMBER_ME_KEY = "medipharm_remember_me";
+
+const profileImageKey = (userId) => `medipharm_profile_image_${userId}`;
+
+function normalizeUser(apiUser, previousUser = null) {
+  const roles = Array.isArray(apiUser.roles) ? apiUser.roles : previousUser?.roles || [];
+  const roleCodes = roles
+    .map((role) => (typeof role === "string" ? role : role.code))
+    .filter(Boolean)
+    .map((code) => code.toUpperCase());
+  const primaryRoleCode = ROLE_PRIORITY.find((code) => roleCodes.includes(code));
+  const primaryRole = roles.find(
+    (role) => typeof role !== "string" && role.code?.toUpperCase() === primaryRoleCode,
+  );
+  const id = String(apiUser.id);
+  let storedProfileImage = previousUser?.profileImage || "";
+
+  try {
+    storedProfileImage = localStorage.getItem(profileImageKey(id)) || storedProfileImage;
+  } catch {
+    // Profile images are an optional browser-only convenience.
+  }
+
+  return {
+    ...apiUser,
+    id,
+    name: apiUser.displayName || apiUser.name || "User",
+    roleCodes,
+    roles,
+    role: primaryRoleCode?.toLowerCase() || "",
+    designation: primaryRole?.name || primaryRoleCode || "User",
+    profileImage: storedProfileImage,
+  };
+}
+
+function getApiMessage(error, fallback) {
+  return error?.message || fallback;
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const savedSession =
-        localStorage.getItem(STORAGE_KEY) ||
-        sessionStorage.getItem(STORAGE_KEY);
+  const [user, setUser] = useState(null);
+  const [accessToken, setAccessToken] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-      if (savedSession) {
-        const session = JSON.parse(savedSession);
-        return session.user || null;
+  useEffect(() => {
+    let mounted = true;
+
+    // Remove the old demo session and password cache; neither is used by JWT auth.
+    try {
+      localStorage.removeItem("medipharm_auth");
+      sessionStorage.removeItem("medipharm_auth");
+      localStorage.removeItem("medipharm_demo_passwords");
+    } catch {
+      // Browser storage is not used for authentication state.
+    }
+
+    const restoreSession = async () => {
+      try {
+        const rememberMe = localStorage.getItem(REMEMBER_ME_KEY) === "true";
+        const refreshResponse = await refreshPharmacySession(rememberMe);
+        const refreshedToken = refreshResponse.data?.accessToken;
+        if (!refreshedToken) throw new Error("The refresh response did not include an access token.");
+
+        const profileResponse = await requestPharmacyApi("/api/v1/auth/me", {
+          accessToken: refreshedToken,
+        });
+        if (!profileResponse.data?.user) throw new Error("The profile response did not include a user.");
+
+        if (mounted) {
+          setAccessToken(refreshedToken);
+          setUser(normalizeUser(profileResponse.data?.user));
+        }
+      } catch {
+        if (mounted) {
+          setAccessToken(null);
+          setUser(null);
+          try {
+            localStorage.removeItem(REMEMBER_ME_KEY);
+          } catch {
+            // The expired server session is still treated as signed out.
+          }
+        }
+      } finally {
+        if (mounted) setLoading(false);
       }
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-      sessionStorage.removeItem(STORAGE_KEY);
-    }
-    return null;
-  });
+    };
 
-  // Temporary frontend-only login.
-  const login = (email, password, rememberMe) => {
-    let savedPasswords = {};
+    restoreSession();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const login = async (email, password, rememberMe) => {
     try {
-      savedPasswords = JSON.parse(localStorage.getItem(PASSWORDS_KEY) || "{}");
-    } catch {
-      localStorage.removeItem(PASSWORDS_KEY);
-    }
+      const response = await requestPharmacyApi("/api/v1/auth/login", {
+        method: "POST",
+        body: {
+          identifier: email.trim().toLowerCase(),
+          password,
+          rememberMe: Boolean(rememberMe),
+        },
+      });
 
-    const matchedUser = demoUsers.find(
-      (item) =>
-        item.email.toLowerCase() === email.trim().toLowerCase() &&
-        (savedPasswords[item.email.toLowerCase()] || item.password) === password
-    );
+      const token = response.data?.accessToken;
+      const apiUser = response.data?.user;
+      if (!token || !apiUser) throw new Error("The login response was incomplete.");
 
-    if (!matchedUser) {
+      try {
+        localStorage.removeItem(REMEMBER_ME_KEY);
+        if (rememberMe) localStorage.setItem(REMEMBER_ME_KEY, "true");
+      } catch {
+        // Authentication remains in memory even if preference storage is unavailable.
+      }
+      setAccessToken(token);
+      setUser(normalizeUser(apiUser));
+      return { success: true, user: normalizeUser(apiUser) };
+    } catch (error) {
       return {
         success: false,
-        message: "Invalid email address or password.",
+        message: getApiMessage(error, "Unable to sign in. Please try again."),
       };
     }
-
-    const authenticatedUser = {
-      id: matchedUser.id,
-      name: matchedUser.name,
-      email: matchedUser.email,
-      role: matchedUser.role,
-      designation: matchedUser.designation,
-    };
-
-    // Clear any previous session.
-    localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem(STORAGE_KEY);
-
-    const session = {
-      user: authenticatedUser,
-      // This is a mock session identifier.
-      sessionId: `demo-session-${Date.now()}`,
-    };
-
-    const storage = rememberMe ? localStorage : sessionStorage;
-
-    storage.setItem(STORAGE_KEY, JSON.stringify(session));
-    setUser(authenticatedUser);
-
-    return { success: true };
   };
 
-  const updateProfile = (updates) => {
-    if (!user) return { success: false, message: "No active session." };
-
-    const updatedUser = { ...user, ...updates };
-    const storage = localStorage.getItem(STORAGE_KEY) ? localStorage : sessionStorage;
-    try {
-      const session = JSON.parse(storage.getItem(STORAGE_KEY) || "{}");
-      storage.setItem(STORAGE_KEY, JSON.stringify({ ...session, user: updatedUser }));
-      setUser(updatedUser);
-      return { success: true };
-    } catch {
-      return { success: false, message: "Could not save profile details." };
-    }
-  };
-
-  const changePassword = (currentPassword, newPassword) => {
-    if (!user) return { success: false, message: "No active session." };
-
-    const account = demoUsers.find((item) => item.id === user.id);
-    let savedPasswords = {};
-    try {
-      savedPasswords = JSON.parse(localStorage.getItem(PASSWORDS_KEY) || "{}");
-    } catch {
-      localStorage.removeItem(PASSWORDS_KEY);
-    }
-
-    const storedPassword = savedPasswords[user.email.toLowerCase()] || account?.password;
-    if (currentPassword !== storedPassword) {
-      return { success: false, message: "Current password is incorrect." };
-    }
-
-    savedPasswords[user.email.toLowerCase()] = newPassword;
-    try {
-      localStorage.setItem(PASSWORDS_KEY, JSON.stringify(savedPasswords));
-      return { success: true };
-    } catch {
-      return { success: false, message: "Could not save the demo password in browser storage." };
-    }
-  };
-
-  const logout = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem(STORAGE_KEY);
+  const logout = async () => {
+    setAccessToken(null);
     setUser(null);
+    try {
+      localStorage.removeItem(REMEMBER_ME_KEY);
+    } catch {
+      // The server logout still runs if browser preference storage is unavailable.
+    }
+
+    try {
+      await requestPharmacyApi("/api/v1/auth/logout", { method: "POST" });
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: getApiMessage(error, "Could not sign out from the server.") };
+    }
+  };
+
+  const updateProfile = async (updates) => {
+    if (!user || !accessToken) return { success: false, message: "No active session." };
+
+    try {
+      let nextUser = user;
+      const nextName = updates.name?.trim();
+      if (nextName && nextName !== user.name) {
+        const response = await requestPharmacyApi("/api/v1/auth/change-username", {
+          method: "PUT",
+          accessToken,
+          body: { newUsername: nextName },
+        });
+        nextUser = normalizeUser(response.data?.user || { ...user, displayName: nextName }, user);
+      }
+
+      if (Object.hasOwn(updates, "profileImage")) {
+        nextUser = { ...nextUser, profileImage: updates.profileImage || "" };
+        try {
+          if (updates.profileImage) localStorage.setItem(profileImageKey(user.id), updates.profileImage);
+          else localStorage.removeItem(profileImageKey(user.id));
+        } catch {
+          return { success: false, message: "The profile image could not be saved in this browser." };
+        }
+      }
+
+      setUser(nextUser);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: getApiMessage(error, "Could not save profile details.") };
+    }
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    if (!user || !accessToken) return { success: false, message: "No active session." };
+
+    try {
+      await requestPharmacyApi("/api/v1/auth/change-password", {
+        method: "PUT",
+        accessToken,
+        body: {
+          currentPassword,
+          newPassword,
+          confirmPassword: newPassword,
+        },
+      });
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: getApiMessage(error, "Could not update the password.") };
+    }
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        loading: false,
-        isAuthenticated: !!user,
+        accessToken,
+        loading,
+        isAuthenticated: Boolean(user && accessToken),
         login,
         logout,
         updateProfile,

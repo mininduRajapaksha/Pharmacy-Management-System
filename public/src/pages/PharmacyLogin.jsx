@@ -20,31 +20,30 @@ import { useAuth } from "../context/PharmacyAuthContext";
 import HealthCross from "../assets/icons/HealthCross.svg";
 import PharmacyBackground from "../assets/images/pharmacy-login.jpg";
 
-// Determine the default destination based on the user's role.
-const getDefaultRoute = (role) => {
-  return role === "customer" ? "/customer" : "/dashboard";
+const STAFF_ROLES = ["ADMIN", "MANAGER", "INVENTORY_STAFF", "PHARMACIST", "CASHIER"];
+
+const getUserRoles = (user) => (user?.roleCodes || (user?.role ? [user.role] : []))
+  .map((role) => role.toUpperCase());
+
+const getDefaultRoute = (user) => {
+  const roles = getUserRoles(user);
+  return STAFF_ROLES.some((role) => roles.includes(role)) ? "/dashboard" : "/customer";
 };
 
 // Prevent users from being redirected to routes belonging to another role.
-const getSafeDestination = (requestedPath, role) => {
-  const defaultRoute = getDefaultRoute(role);
+const getSafeDestination = (requestedPath, user) => {
+  const defaultRoute = getDefaultRoute(user);
+  const roles = getUserRoles(user);
 
   if (!requestedPath || requestedPath === "/login") {
     return defaultRoute;
   }
 
-  if (role === "customer") {
-    return requestedPath.startsWith("/customer")
-      ? requestedPath
-      : defaultRoute;
-  }
-
-  // Internal staff users must not enter the customer portal.
   if (requestedPath.startsWith("/customer")) {
-    return defaultRoute;
+    return roles.includes("CUSTOMER") ? requestedPath : defaultRoute;
   }
 
-  return requestedPath;
+  return STAFF_ROLES.some((role) => roles.includes(role)) ? requestedPath : defaultRoute;
 };
 
 function PharmacyLogin() {
@@ -56,6 +55,7 @@ function PharmacyLogin() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -77,7 +77,7 @@ function PharmacyLogin() {
   if (isAuthenticated) {
     const destination = getSafeDestination(
       location.state?.from?.pathname,
-      user?.role
+      user
     );
 
     return <Navigate to={destination} replace />;
@@ -122,7 +122,7 @@ function PharmacyLogin() {
   };
 
   // Handle form submission.
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setAuthError("");
 
@@ -130,40 +130,23 @@ function PharmacyLogin() {
       return;
     }
 
-    // Authenticate using PharmacyAuthContext.
-    const result = login(
-      formData.email,
-      formData.password,
-      rememberMe
-    );
+    setIsSubmitting(true);
+    try {
+      const result = await login(formData.email, formData.password, rememberMe);
 
-    if (!result.success) {
-      setAuthError(result.message);
-      return;
+      if (!result.success) {
+        setAuthError(result.message);
+        return;
+      }
+
+      const destination = getSafeDestination(
+        location.state?.from?.pathname,
+        result.user,
+      );
+      navigate(destination, { replace: true });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    // Identify the authenticated user's role.
-    const matchedEmail = formData.email.trim().toLowerCase();
-
-    const customerAccount = matchedEmail === "customer@ex.lk";
-
-    const defaultDestination = customerAccount
-      ? "/customer"
-      : "/dashboard";
-
-    // Retrieve the originally requested route.
-    const requestedPath = location.state?.from?.pathname;
-
-    // Only redirect to a route appropriate for the user's role.
-    const destination = getSafeDestination(
-      requestedPath,
-      customerAccount ? "customer" : "staff"
-    );
-
-    navigate(
-      destination || defaultDestination,
-      { replace: true }
-    );
   };
 
   return (
@@ -305,7 +288,7 @@ function PharmacyLogin() {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="Enter your email address"
-                  autoComplete="username"
+                  autoComplete="email"
                   aria-invalid={!!errors.email}
                   aria-describedby={
                     errors.email ? "email-error" : undefined
@@ -399,9 +382,11 @@ function PharmacyLogin() {
             {/* Sign In Button */}
             <button
               type="submit"
-              className="mt-9 h-[46px] w-full rounded-md bg-primary text-sm font-semibold text-white transition hover:bg-primary-dark active:scale-[0.99]"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="mt-9 h-[46px] w-full rounded-md bg-primary text-sm font-semibold text-white transition hover:bg-primary-dark active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
             >
-              Sign In
+              {isSubmitting ? "Signing In..." : "Sign In"}
             </button>
 
           </form>

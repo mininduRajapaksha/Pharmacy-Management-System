@@ -20,6 +20,8 @@ export default function CustomerProfile() {
   const [photoError, setPhotoError] = useState("");
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
   const [passwordFeedback, setPasswordFeedback] = useState(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   function handlePhotoChange(event) {
     const file = event.target.files?.[0];
@@ -42,18 +44,23 @@ export default function CustomerProfile() {
     reader.readAsDataURL(file);
   }
 
-  function saveProfile(event) {
+  async function saveProfile(event) {
     event.preventDefault();
     if (!name.trim()) {
       setProfileFeedback({ type: "error", message: "Full name is required." });
       return;
     }
-    const result = updateProfile({ name: name.trim(), profileImage });
-    if (result.success) {
-      setEditing(false);
-      setProfileFeedback({ type: "success", message: "Profile details saved in this browser." });
-    } else {
-      setProfileFeedback({ type: "error", message: result.message || "Could not save profile details." });
+    setSavingProfile(true);
+    try {
+      const result = await updateProfile({ name: name.trim(), profileImage });
+      if (result.success) {
+        setEditing(false);
+        setProfileFeedback({ type: "success", message: "Profile details updated successfully." });
+      } else {
+        setProfileFeedback({ type: "error", message: result.message || "Could not save profile details." });
+      }
+    } finally {
+      setSavingProfile(false);
     }
   }
 
@@ -72,7 +79,7 @@ export default function CustomerProfile() {
     };
   }
 
-  function savePassword(event) {
+  async function savePassword(event) {
     event.preventDefault();
     if (!passwords.current || !passwords.next || !passwords.confirm) {
       setPasswordFeedback({ type: "error", message: "Complete all password fields." });
@@ -86,13 +93,18 @@ export default function CustomerProfile() {
       setPasswordFeedback({ type: "error", message: "New password and confirmation do not match." });
       return;
     }
-    const result = changePassword(passwords.current, passwords.next);
-    if (!result.success) {
-      setPasswordFeedback({ type: "error", message: result.message || "Could not update password." });
-      return;
+    setChangingPassword(true);
+    try {
+      const result = await changePassword(passwords.current, passwords.next);
+      if (!result.success) {
+        setPasswordFeedback({ type: "error", message: result.message || "Could not update password." });
+        return;
+      }
+      setPasswords({ current: "", next: "", confirm: "" });
+      setPasswordFeedback({ type: "success", message: "Password updated successfully." });
+    } finally {
+      setChangingPassword(false);
     }
-    setPasswords({ current: "", next: "", confirm: "" });
-    setPasswordFeedback({ type: "success", message: "Password updated for this frontend demo account." });
   }
 
   return (
@@ -123,8 +135,8 @@ export default function CustomerProfile() {
         <form onSubmit={saveProfile} className="space-y-4">
           <InputField label="Full Name" value={name} onChange={setName} required readOnly={!editing} autoComplete="name" />
           <InputField label="Email Address" type="email" value={user?.email || ""} readOnly disabled helperText="Email is read-only in the current account model." autoComplete="email" />
-          {editing && <p className="text-xs text-muted">Profile changes are saved in this browser for the frontend demo.</p>}
-          {editing && <div className="flex flex-wrap justify-end gap-3 pt-2"><Button variant="secondary" onClick={cancelEdit}>Cancel</Button><Button type="submit">Save Changes</Button></div>}
+          {editing && <p className="text-xs text-muted">Your name is updated on your account. The profile image is kept in this browser.</p>}
+          {editing && <div className="flex flex-wrap justify-end gap-3 pt-2"><Button variant="secondary" onClick={cancelEdit}>Cancel</Button><Button type="submit" disabled={savingProfile} aria-busy={savingProfile}>{savingProfile ? "Saving..." : "Save Changes"}</Button></div>}
         </form>
       </section>
 
@@ -136,7 +148,7 @@ export default function CustomerProfile() {
           <InputField label="New Password" type="password" value={passwords.next} onChange={updatePasswordField("next")} placeholder="Enter new password" autoComplete="new-password" required minLength={8} />
           <InputField label="Confirm New Password" type="password" value={passwords.confirm} onChange={updatePasswordField("confirm")} placeholder="Confirm new password" autoComplete="new-password" required />
           {passwordFeedback && <Feedback type={passwordFeedback.type} message={passwordFeedback.message} onClose={() => setPasswordFeedback(null)} />}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1"><p className="text-xs text-muted">Password changes are stored in this browser demo.</p><Button type="submit">Update Password</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1"><p className="text-xs text-muted">Your password is updated securely on your account.</p><Button type="submit" disabled={changingPassword} aria-busy={changingPassword}>{changingPassword ? "Updating..." : "Update Password"}</Button></div>
         </form>
       </section>
     </main>

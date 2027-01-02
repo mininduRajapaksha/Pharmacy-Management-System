@@ -23,6 +23,8 @@ export default function PharmacyProfile() {
   const [photoError, setPhotoError] = useState("");
   const [profileFeedback, setProfileFeedback] = useState(null);
   const [passwordFeedback, setPasswordFeedback] = useState(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
 
   const handlePhotoChange = (event) => {
@@ -48,17 +50,22 @@ export default function PharmacyProfile() {
     reader.readAsDataURL(file);
   };
 
-  const saveProfile = (event) => {
+  const saveProfile = async (event) => {
     event.preventDefault();
     if (!name.trim()) {
       setProfileFeedback({ type: "error", message: "Full name is required." });
       return;
     }
 
-    const result = updateProfile({ name: name.trim(), profileImage });
-    setProfileFeedback(result.success
-      ? { type: "success", message: "Profile details saved." }
-      : { type: "error", message: result.message });
+    setSavingProfile(true);
+    try {
+      const result = await updateProfile({ name: name.trim(), profileImage });
+      setProfileFeedback(result.success
+        ? { type: "success", message: "Profile details saved." }
+        : { type: "error", message: result.message });
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const updatePasswordField = (key) => (value) => {
@@ -66,7 +73,7 @@ export default function PharmacyProfile() {
     setPasswordFeedback(null);
   };
 
-  const savePassword = (event) => {
+  const savePassword = async (event) => {
     event.preventDefault();
     if (!passwords.current || !passwords.next || !passwords.confirm) {
       setPasswordFeedback({ type: "error", message: "Complete all password fields." });
@@ -81,14 +88,19 @@ export default function PharmacyProfile() {
       return;
     }
 
-    const result = changePassword(passwords.current, passwords.next);
-    if (!result.success) {
-      setPasswordFeedback({ type: "error", message: result.message });
-      return;
-    }
+    setChangingPassword(true);
+    try {
+      const result = await changePassword(passwords.current, passwords.next);
+      if (!result.success) {
+        setPasswordFeedback({ type: "error", message: result.message });
+        return;
+      }
 
-    setPasswords({ current: "", next: "", confirm: "" });
-    setPasswordFeedback({ type: "success", message: "Password updated for this frontend demo account." });
+      setPasswords({ current: "", next: "", confirm: "" });
+      setPasswordFeedback({ type: "success", message: "Password updated successfully." });
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   return (
@@ -123,7 +135,7 @@ export default function PharmacyProfile() {
           <InputField label="Email" type="email" value={user?.email || ""} disabled />
           {profileFeedback && <Feedback type={profileFeedback.type} message={profileFeedback.message} />}
           <div className="flex justify-end">
-            <Button type="submit">Save Changes</Button>
+            <Button type="submit" disabled={savingProfile} aria-busy={savingProfile}>{savingProfile ? "Saving..." : "Save Changes"}</Button>
           </div>
         </form>
       </section>
@@ -135,7 +147,7 @@ export default function PharmacyProfile() {
           <InputField label="New Password" type="password" value={passwords.next} onChange={updatePasswordField("next")} placeholder="Enter new password" autoComplete="new-password" />
           <InputField label="Confirm New Password" type="password" value={passwords.confirm} onChange={updatePasswordField("confirm")} placeholder="Confirm new password" autoComplete="new-password" />
           {passwordFeedback && <Feedback type={passwordFeedback.type} message={passwordFeedback.message} />}
-          <Button type="submit">Update Password</Button>
+          <Button type="submit" disabled={changingPassword} aria-busy={changingPassword}>{changingPassword ? "Updating..." : "Update Password"}</Button>
         </form>
       </section>
     </div>

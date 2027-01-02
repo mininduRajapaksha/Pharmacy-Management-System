@@ -8,7 +8,7 @@ import {
 
 import {
   refreshCookieName,
-  refreshCookieOptions,
+  getRefreshCookieOptions,
   clearRefreshCookieOptions,
 } from "../config/authConfig.js";
 
@@ -18,7 +18,7 @@ import {
 
 export const loginController = async (req, res, next) => {
   try {
-    const { identifier, password } = req.body;
+    const { identifier, password, rememberMe } = req.body;
 
     // Authenticate user
     const result = await loginUser({
@@ -30,7 +30,7 @@ export const loginController = async (req, res, next) => {
     res.cookie(
       refreshCookieName,
       result.refreshToken,
-      refreshCookieOptions
+      getRefreshCookieOptions(rememberMe)
     );
 
     // Return access token and user details
@@ -50,6 +50,7 @@ export const loginController = async (req, res, next) => {
 export const refreshController = async (req, res, next) => {
   try {
     const refreshToken = req.cookies?.[refreshCookieName];
+    const rememberMe = req.body?.rememberMe === true;
 
     const result = await refreshUserSession(refreshToken);
 
@@ -57,7 +58,7 @@ export const refreshController = async (req, res, next) => {
     res.cookie(
       refreshCookieName,
       result.refreshToken,
-      refreshCookieOptions
+      getRefreshCookieOptions(rememberMe)
     );
 
     return res.status(200).json({

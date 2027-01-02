@@ -11,17 +11,21 @@ export const refreshTokenExpiresDaysConfig =
 export const refreshCookieName =
   process.env.COOKIE_NAME || "medipharm_refresh_token";
 
-export const refreshCookieOptions = {
+const refreshCookieBaseOptions = {
   httpOnly: true,
   secure: process.env.COOKIE_SECURE === "true",
   sameSite: process.env.COOKIE_SAME_SITE || "lax",
   path: "/api/v1/auth",
-  maxAge: refreshTokenExpiresDays * 24 * 60 * 60 * 1000,
 };
 
+export const getRefreshCookieOptions = (rememberMe = false) => ({
+  ...refreshCookieBaseOptions,
+  // Omitting maxAge makes this a browser-session cookie.
+  ...(rememberMe
+    ? { maxAge: refreshTokenExpiresDays * 24 * 60 * 60 * 1000 }
+    : {}),
+});
+
 export const clearRefreshCookieOptions = {
-  httpOnly: true,
-  secure: process.env.COOKIE_SECURE === "true",
-  sameSite: process.env.COOKIE_SAME_SITE || "lax",
-  path: "/api/v1/auth",
+  ...refreshCookieBaseOptions,
 };
