@@ -138,3 +138,35 @@ changes it to `COMPLETED`. Overpayment is returned as `changeDue`. The bill
 endpoint reads the database and includes payment history. This API does not
 integrate an external card gateway; card payments are recorded as completed
 when the caller confirms the external payment.
+
+## BE-15 sales history
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/sales/history` | Paginated completed/returned sales with search/date/status/customer filters |
+| `GET` | `/api/v1/sales/history/:saleId` | Completed/returned sale details with items and payments |
+
+History includes `COMPLETED`, `REFUNDED`, and `PARTIALLY_REFUNDED` sales.
+Search matches transaction number, invoice number, or customer name. Date
+filters use `fromDate` and `toDate` in `YYYY-MM-DD` format.
+
+## BE-16 returns and refunds
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/sales/:saleId/return-eligibility` | List sold batch allocations and remaining returnable quantity |
+| `POST` | `/api/v1/sales/:saleId/returns` | Create a pending return request with allocation quantities and dispositions |
+| `POST` | `/api/v1/sales/returns/:returnId/process` | Approve/reject a return, record refund, and process stock |
+| `GET` | `/api/v1/sales/returns` | Search/filter return history |
+| `GET` | `/api/v1/sales/returns/:returnId` | Return details, items, and refunds |
+
+Create-return items use `allocationId`, `quantity`, and disposition
+`RESTOCK`, `QUARANTINE`, `DAMAGE`, or `EXPIRED`. Return quantity cannot exceed
+the allocation quantity still eligible for return. Refund amounts are calculated
+from the sale item's line total and returned quantity.
+
+Processing `APPROVED` requires `paymentMethod` (`CASH`, `CARD`, or `OTHER`).
+The API records a completed refund and processes stock:
+`RESTOCK` increments saleable stock, `QUARANTINE` increments quarantined stock,
+and `DAMAGE`/`EXPIRED` record no stock increase. Full refunds set sale status
+`REFUNDED`; partial refunds set `PARTIALLY_REFUNDED`.

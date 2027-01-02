@@ -2,15 +2,20 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import cookieParser from "cookie-parser";
 
 // Import middlewares
 import notFoundMiddleware from "./middleware/notFoundMiddleware.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
 import prisma from "./config/database.js";
+import authenticate from "./middleware/authenticate.js";
+import authRoutes from "./routes/authRoutes.js";
 import { createCustomerRouter } from "./routes/customerRoutes.js";
 import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
 import { createSaleRouter } from "./routes/saleRoutes.js";
 import { createSaleFulfillmentRouter } from "./routes/saleFulfillmentRoutes.js";
+import { createSalesHistoryRouter } from "./routes/salesHistoryRoutes.js";
+import { createSalesReturnRouter } from "./routes/salesReturnRoutes.js";
 
 const app = express();
 
@@ -64,10 +69,15 @@ app.get("/api/health/db", async (req, res, next) => {
   }
 });
 
-// API routes
+// Public auth routes (login, refresh, logout, profile, change password)
 app.use("/api/v1/auth", authRoutes);
+
+// Populate req.user from "Authorization: Bearer <token>" for all other API routes
+app.use("/api/v1", authenticate);
 app.use("/api/v1/customers", createCustomerRouter(prisma));
 app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
+app.use("/api/v1/sales", createSalesHistoryRouter(prisma));
+app.use("/api/v1/sales", createSalesReturnRouter(prisma));
 app.use("/api/v1/sales", createSaleRouter(prisma));
 app.use("/api/v1/sales", createSaleFulfillmentRouter(prisma));
 
