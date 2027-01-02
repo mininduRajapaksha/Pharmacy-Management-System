@@ -46,12 +46,4 @@ router.put(
   changePasswordController
 );
 
-// Change username
-router.put(
-  "/change-username",
-  authMiddleware,
-  validateMiddleware(changeUsernameSchema),
-  changeUsernameController
-);
-
 export default router;

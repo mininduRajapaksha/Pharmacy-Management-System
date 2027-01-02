@@ -11,12 +11,14 @@ import errorMiddleware from "./middleware/errorMiddleware.js";
 
 // Database
 import prisma from "./config/database.js";
-
-// Import routes
+import authenticate from "./middleware/authenticate.js";
+import authRoutes from "./routes/authRoutes.js";
 import { createCustomerRouter } from "./routes/customerRoutes.js";
 import { createPrescriptionRouter } from "./routes/prescriptionRoutes.js";
 import { createSaleRouter } from "./routes/saleRoutes.js";
 import { createSaleFulfillmentRouter } from "./routes/saleFulfillmentRoutes.js";
+import { createSalesHistoryRouter } from "./routes/salesHistoryRoutes.js";
+import { createSalesReturnRouter } from "./routes/salesReturnRoutes.js";
 
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -85,18 +87,16 @@ app.get("/api/health/db", async (req, res, next) => {
   }
 });
 
-// --------------------------------------------------
-// API Routes
-// --------------------------------------------------
-
+// Public auth routes (login, refresh, logout, profile, change password)
 app.use("/api/v1/auth", authRoutes);
 
-app.use("/api/v1/users", userRoutes);
-
+// Populate req.user from "Authorization: Bearer <token>" for all other API routes
+app.use("/api/v1", authenticate);
 app.use("/api/v1/customers", createCustomerRouter(prisma));
 
 app.use("/api/v1/prescriptions", createPrescriptionRouter(prisma));
-
+app.use("/api/v1/sales", createSalesHistoryRouter(prisma));
+app.use("/api/v1/sales", createSalesReturnRouter(prisma));
 app.use("/api/v1/sales", createSaleRouter(prisma));
 
 app.use("/api/v1/sales", createSaleFulfillmentRouter(prisma));

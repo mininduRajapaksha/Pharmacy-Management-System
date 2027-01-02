@@ -138,3 +138,33 @@ changes it to `COMPLETED`. Overpayment is returned as `changeDue`. The bill
 endpoint reads the database and includes payment history. This API does not
 integrate an external card gateway; card payments are recorded as completed
 when the caller confirms the external payment.
+
+## BE-15 and BE-16 sales history, returns, and refunds
+
+All routes below expect `req.user.id` from authentication middleware.
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/sales/history` | Paginated completed/refunded sale history with search, status, customer, and date filters |
+| `GET` | `/api/v1/sales/history/:saleId` | Completed sale detail with items and payment records |
+| `GET` | `/api/v1/sales/:saleId/return-eligibility` | Remaining returnable quantity per batch allocation |
+| `POST` | `/api/v1/sales/:saleId/returns` | Create a pending return request with reason and returned items |
+| `GET` | `/api/v1/sales/returns` | Paginated return request history with search/status filters |
+| `GET` | `/api/v1/sales/returns/:returnId` | Return request detail, items, and refund records |
+| `POST` | `/api/v1/sales/returns/:returnId/process` | Approve/refund or reject a pending return |
+
+BE-15 includes `COMPLETED`, `REFUNDED`, and `PARTIALLY_REFUNDED` sales.
+Search matches transaction number, invoice number, or customer snapshot.
+Date filters use `fromDate` and `toDate` in `YYYY-MM-DD` format.
+
+BE-16 creates return requests against batch allocations, not just medicine
+IDs. It calculates each requested refund from the original sale line total and
+quantity. A return cannot exceed the quantity still eligible for that allocation.
+Approval records a completed refund, updates the sale to `REFUNDED` or
+`PARTIALLY_REFUNDED`, and processes stock by disposition:
+
+- `RESTOCK` adds quantity to saleable stock.
+- `QUARANTINE`, `DAMAGE`, and `EXPIRED` add quantity to quarantined stock.
+
+The API records `StockMovement` rows for stock changes and rejects approval
+when the refund exceeds completed payments available for refund.
