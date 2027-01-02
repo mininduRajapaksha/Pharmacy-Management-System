@@ -11,11 +11,8 @@ const roleCodesSchema = z
       .min(1, "Role code cannot be empty.")
       .transform((value) => value.toUpperCase())
   )
-  .min(1, "At least one role must be assigned.")
-  .refine(
-    (codes) => new Set(codes).size === codes.length,
-    "Duplicate role codes are not allowed."
-  );
+  .min(1, "Exactly one role must be assigned.")
+  .max(1, "A user cannot be assigned more than one role.");
 
 // --------------------------------------------------
 // Create User

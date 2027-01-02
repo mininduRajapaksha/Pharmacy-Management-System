@@ -15,17 +15,88 @@ const createError = (message, statusCode) => {
   return error;
 };
 
+const DEFAULT_APPLICATION_TIME_ZONE = "Asia/Colombo";
+
+const zonedMidnightToUtc = (year, month, day, timeZone) => {
+  const targetLocalEpoch = Date.UTC(year, month - 1, day);
+  let timestamp = targetLocalEpoch;
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+
+  // Correct the UTC guess using the timezone's represented wall-clock time.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const parts = Object.fromEntries(
+      formatter.formatToParts(new Date(timestamp))
+        .filter(({ type }) => type !== "literal")
+        .map(({ type, value }) => [type, Number(value)]),
+    );
+    const representedLocalEpoch = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+    );
+    const correction = targetLocalEpoch - representedLocalEpoch;
+    timestamp += correction;
+    if (correction === 0) break;
+  }
+
+  return new Date(timestamp);
+};
+
+export const getCalendarDayBounds = (
+  now = new Date(),
+  timeZone = process.env.APP_TIME_ZONE || DEFAULT_APPLICATION_TIME_ZONE,
+) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+      .formatToParts(now)
+      .filter(({ type }) => type !== "literal")
+      .map(({ type, value }) => [type, Number(value)]),
+  );
+  const nextDay = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
+
+  return {
+    start: zonedMidnightToUtc(parts.year, parts.month, parts.day, timeZone),
+    end: zonedMidnightToUtc(
+      nextDay.getUTCFullYear(),
+      nextDay.getUTCMonth() + 1,
+      nextDay.getUTCDate(),
+      timeZone,
+    ),
+  };
+};
+
 // --------------------------------------------------
 // User Service
 // --------------------------------------------------
 
-const createUserService = (repository = userRepository, db = prisma) => {
+export const createUserService = (repository = userRepository, db = prisma) => {
 
   // --------------------------------------------------
   // Validate Active Roles
   // --------------------------------------------------
 
   const validateRoles = async (roleCodes, client = db) => {
+    if (!Array.isArray(roleCodes) || roleCodes.length !== 1) {
+      throw createError("Exactly one role must be assigned to a user.", 400);
+    }
+
     const roles = await repository.findRolesByCodes(roleCodes, client);
 
     if (roles.length !== roleCodes.length) {
@@ -286,6 +357,73 @@ const createUserService = (repository = userRepository, db = prisma) => {
     return repository.findActiveRoles();
   };
 
+  // --------------------------------------------------
+  // Signed-in-today user statistic
+  // --------------------------------------------------
+
+  const getStatistics = async (now = new Date()) => {
+    const { start, end } = getCalendarDayBounds(now);
+    const signedInToday = await repository.countUsersLoggedInBetween(start, end);
+    return { signedInToday };
+  };
+
+  // --------------------------------------------------
+  // Permanently delete an unreferenced user account
+  // --------------------------------------------------
+
+  const permanentlyDeleteUser = async (id, requestingUserId) => {
+    if (String(id) === String(requestingUserId)) {
+      throw createError("You cannot permanently delete your own account.", 403);
+    }
+
+    try {
+      return await db.$transaction(async (tx) => {
+        const user = await repository.findById(id, tx);
+        if (!user) throw createError("User not found.", 404);
+
+        const isActiveAdministrator = user.isActive && user.userRoles.some(
+          ({ role }) => role.code === "ADMIN" && role.isActive,
+        );
+        if (isActiveAdministrator) {
+          const adminCount = await repository.countActiveAdministrators(tx);
+          if (adminCount <= 1) {
+            throw createError(
+              "The last active administrator cannot be permanently deleted.",
+              409,
+            );
+          }
+        }
+
+        const blockers = await repository.findDeletionBlockers(id, tx);
+        if (blockers === null) throw createError("User not found.", 404);
+        if (blockers.length) {
+          throw createError(
+            `This user cannot be permanently deleted because existing records reference the account: ${blockers.join(", ")}.`,
+            409,
+          );
+        }
+
+        await repository.deleteUser(id, tx);
+        return { id: String(id) };
+      }, { isolationLevel: "Serializable" });
+    } catch (error) {
+      if (error.statusCode) throw error;
+      if (error.code === "P2003") {
+        throw createError(
+          "This user cannot be deleted because a protected record references the account.",
+          409,
+        );
+      }
+      if (error.code === "P2034") {
+        throw createError(
+          "The account changed while deletion was being checked. Refresh the user list and try again.",
+          409,
+        );
+      }
+      throw error;
+    }
+  };
+
   return {
     createUser,
     listUsers,
@@ -295,6 +433,8 @@ const createUserService = (repository = userRepository, db = prisma) => {
     activateUser,
     assignUserRoles,
     getActiveRoles,
+    getStatistics,
+    permanentlyDeleteUser,
   };
 };
 

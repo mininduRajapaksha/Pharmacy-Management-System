@@ -194,3 +194,37 @@ export const getActiveRolesController = async (req, res) => {
     data: serializeBigInt(roles),
   });
 };
+
+// --------------------------------------------------
+// User Statistics
+// GET /api/v1/users/statistics
+// --------------------------------------------------
+
+export const getUserStatisticsController = async (req, res) => {
+  const statistics = await userService.getStatistics();
+
+  return res.status(200).json({
+    success: true,
+    message: "User statistics retrieved successfully.",
+    data: statistics,
+  });
+};
+
+// --------------------------------------------------
+// Permanently Delete User
+// DELETE /api/v1/users/:id
+// --------------------------------------------------
+
+export const deleteUserController = async (req, res) => {
+  const params = validateRequest(userIdParamSchema, req.params, res);
+
+  if (!params) return;
+
+  const result = await userService.permanentlyDeleteUser(params.id, req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: "User permanently deleted successfully.",
+    data: result,
+  });
+};

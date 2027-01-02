@@ -68,6 +68,14 @@ export function refreshPharmacySession(rememberMe = false) {
   return refreshRequest;
 }
 
+// `request` may be the authenticated context wrapper so these operations also
+// reuse its access-token refresh behavior.
+export const deletePharmacyUser = (id, request = requestPharmacyApi) =>
+  request(`/api/v1/users/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const getPharmacyUserStatistics = (request = requestPharmacyApi) =>
+  request("/api/v1/users/statistics");
+
 const fallbackData = {
   dashboard: {
     kpis: [

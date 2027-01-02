@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   refreshPharmacySession,
   requestPharmacyApi,
@@ -6,28 +6,19 @@ import {
 
 const AuthContext = createContext(null);
 
-const ROLE_PRIORITY = [
-  "ADMIN",
-  "MANAGER",
-  "INVENTORY_STAFF",
-  "PHARMACIST",
-  "CASHIER",
-  "CUSTOMER",
-];
 const REMEMBER_ME_KEY = "medipharm_remember_me";
 
 const profileImageKey = (userId) => `medipharm_profile_image_${userId}`;
 
 function normalizeUser(apiUser, previousUser = null) {
-  const roles = Array.isArray(apiUser.roles) ? apiUser.roles : previousUser?.roles || [];
+  const assignedRoles = Array.isArray(apiUser.roles) ? apiUser.roles : previousUser?.roles || [];
+  const roles = assignedRoles.slice(0, 1);
   const roleCodes = roles
     .map((role) => (typeof role === "string" ? role : role.code))
     .filter(Boolean)
     .map((code) => code.toUpperCase());
-  const primaryRoleCode = ROLE_PRIORITY.find((code) => roleCodes.includes(code));
-  const primaryRole = roles.find(
-    (role) => typeof role !== "string" && role.code?.toUpperCase() === primaryRoleCode,
-  );
+  const primaryRoleCode = roleCodes[0];
+  const primaryRole = roles[0];
   const id = String(apiUser.id);
   let storedProfileImage = previousUser?.profileImage || "";
 
@@ -44,7 +35,7 @@ function normalizeUser(apiUser, previousUser = null) {
     roleCodes,
     roles,
     role: primaryRoleCode?.toLowerCase() || "",
-    designation: primaryRole?.name || primaryRoleCode || "User",
+    designation: (typeof primaryRole === "object" ? primaryRole?.name : null) || primaryRoleCode || "User",
     profileImage: storedProfileImage,
   };
 }
@@ -163,9 +154,8 @@ export function AuthProvider({ children }) {
       let nextUser = user;
       const nextName = updates.name?.trim();
       if (nextName && nextName !== user.name) {
-        const response = await requestPharmacyApi("/api/v1/auth/change-username", {
+        const response = await authorizedRequest("/api/v1/auth/change-username", {
           method: "PUT",
-          accessToken,
           body: { newUsername: nextName },
         });
         nextUser = normalizeUser(response.data?.user || { ...user, displayName: nextName }, user);
@@ -192,9 +182,8 @@ export function AuthProvider({ children }) {
     if (!user || !accessToken) return { success: false, message: "No active session." };
 
     try {
-      await requestPharmacyApi("/api/v1/auth/change-password", {
+      await authorizedRequest("/api/v1/auth/change-password", {
         method: "PUT",
-        accessToken,
         body: {
           currentPassword,
           newPassword,
@@ -207,6 +196,41 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const authorizedRequest = useCallback(async (path, options = {}) => {
+    if (!accessToken) throw new Error("Your session has expired. Please sign in again.");
+
+    try {
+      return await requestPharmacyApi(path, { ...options, accessToken });
+    } catch (error) {
+      if (error.status !== 401) throw error;
+
+      let rememberMe = false;
+      try {
+        rememberMe = localStorage.getItem(REMEMBER_ME_KEY) === "true";
+      } catch {
+        // A session cookie remains usable without this optional preference.
+      }
+      try {
+        const refreshResponse = await refreshPharmacySession(rememberMe);
+        const refreshedToken = refreshResponse.data?.accessToken;
+        if (!refreshedToken) {
+          throw new Error("Your session could not be refreshed. Please sign in again.", { cause: error });
+        }
+        setAccessToken(refreshedToken);
+        return await requestPharmacyApi(path, { ...options, accessToken: refreshedToken });
+      } catch (refreshError) {
+        setAccessToken(null);
+        setUser(null);
+        try {
+          localStorage.removeItem(REMEMBER_ME_KEY);
+        } catch {
+          // Browser storage is optional; authentication state is cleared in memory.
+        }
+        throw refreshError;
+      }
+    }
+  }, [accessToken]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -218,6 +242,7 @@ export function AuthProvider({ children }) {
         logout,
         updateProfile,
         changePassword,
+        authorizedRequest,
       }}
     >
       {children}

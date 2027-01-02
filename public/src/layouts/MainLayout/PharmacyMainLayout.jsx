@@ -11,15 +11,6 @@ import PharmacyNavbar from "../Navbar/PharmacyNavbar";
 
 import { useAuth } from "../../context/PharmacyAuthContext";
 
-const SIDEBAR_PRIORITY = [
-  "admin",
-  "manager",
-  "inventory_staff",
-  "pharmacist",
-  "cashier",
-  "customer",
-];
-
 export default function PharmacyMainLayout() {
   const { user } = useAuth();
 
@@ -32,10 +23,7 @@ export default function PharmacyMainLayout() {
     inventory_staff: PharmacyInventoryStaffSidebar,
   };
 
-  const assignedRoles = (user?.roleCodes || (user?.role ? [user.role] : []))
-    .map((role) => role.toLowerCase());
-  const primaryRole = SIDEBAR_PRIORITY.find((role) => assignedRoles.includes(role));
-  const Sidebar = sidebarComponents[primaryRole] || PharmacyAdminSidebar;
+  const Sidebar = sidebarComponents[user?.role] || PharmacyAdminSidebar;
 
   return (
     <div className="min-h-screen bg-app-background">

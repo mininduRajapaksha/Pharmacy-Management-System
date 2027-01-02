@@ -97,6 +97,18 @@ const createUserRepository = (db = prisma) => {
     });
   };
 
+  // Count accounts (rather than login events) whose latest login falls in a day.
+  const countUsersLoggedInBetween = async (start, end, client = db) => {
+    return client.user.count({
+      where: {
+        lastLoginAt: {
+          gte: start,
+          lt: end,
+        },
+      },
+    });
+  };
+
   // --------------------------------------------------
   // Find Roles by Codes
   // --------------------------------------------------
@@ -224,6 +236,69 @@ const createUserRepository = (db = prisma) => {
     });
   };
 
+  // Load only whether each schema-defined User reference exists. Even nullable
+  // SetNull references block deletion so existing attribution and audit data stay intact.
+  const findDeletionBlockers = async (id, client = db) => {
+    const user = await client.user.findUnique({
+      where: { id: BigInt(id) },
+      select: {
+        assignedUserRoles: { take: 1, select: { userId: true } },
+        updatedSettings: { take: 1, select: { id: true } },
+        auditLogs: { take: 1, select: { id: true } },
+        createdMedicineBatches: { take: 1, select: { id: true } },
+        stockMovements: { take: 1, select: { id: true } },
+        acknowledgedInventoryAlerts: { take: 1, select: { id: true } },
+        createdStockAdjustments: { take: 1, select: { id: true } },
+        approvedStockAdjustments: { take: 1, select: { id: true } },
+        createdPurchaseOrders: { take: 1, select: { id: true } },
+        approvedPurchaseOrders: { take: 1, select: { id: true } },
+        purchaseOrderChanges: { take: 1, select: { id: true } },
+        receivedGoodsReceipts: { take: 1, select: { id: true } },
+        createdPrescriptions: { take: 1, select: { id: true } },
+        reviewedPrescriptions: { take: 1, select: { id: true } },
+        uploadedPrescriptionDocuments: { take: 1, select: { id: true } },
+        requestedSalesReturns: { take: 1, select: { id: true } },
+        processedSalesReturns: { take: 1, select: { id: true } },
+        processedSaleRefunds: { take: 1, select: { id: true } },
+        salesAsCashier: { take: 1, select: { id: true } },
+        recordedSalePayments: { take: 1, select: { id: true } },
+      },
+    });
+
+    if (!user) return null;
+
+    const labels = {
+      assignedUserRoles: "role assignment history",
+      updatedSettings: "system settings attribution",
+      auditLogs: "audit logs",
+      createdMedicineBatches: "medicine batches",
+      stockMovements: "stock movements",
+      acknowledgedInventoryAlerts: "inventory alert acknowledgements",
+      createdStockAdjustments: "stock adjustments",
+      approvedStockAdjustments: "stock adjustment approvals",
+      createdPurchaseOrders: "purchase orders",
+      approvedPurchaseOrders: "purchase order approvals",
+      purchaseOrderChanges: "purchase order status history",
+      receivedGoodsReceipts: "goods receipts",
+      createdPrescriptions: "prescriptions",
+      reviewedPrescriptions: "prescription reviews",
+      uploadedPrescriptionDocuments: "prescription documents",
+      requestedSalesReturns: "sales returns",
+      processedSalesReturns: "processed sales returns",
+      processedSaleRefunds: "sale refunds",
+      salesAsCashier: "sales records",
+      recordedSalePayments: "payment records",
+    };
+
+    return Object.entries(labels)
+      .filter(([relation]) => user[relation].length > 0)
+      .map(([, label]) => label);
+  };
+
+  const deleteUser = async (id, client = db) => {
+    return client.user.delete({ where: { id: BigInt(id) } });
+  };
+
 // --------------------------------------------------
 // Revoke Active User Sessions
 // --------------------------------------------------
@@ -245,6 +320,7 @@ const createUserRepository = (db = prisma) => {
     findByEmail,
     findUsers,
     countUsers,
+    countUsersLoggedInBetween,
     findRolesByCodes,
     findActiveRoles,
     createUser,
@@ -254,6 +330,8 @@ const createUserRepository = (db = prisma) => {
     activateUser,
     deleteUserRoles,
     countActiveAdministrators,
+    findDeletionBlockers,
+    deleteUser,
     revokeActiveSessions,
   };
 };
