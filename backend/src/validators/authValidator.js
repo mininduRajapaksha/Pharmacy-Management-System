@@ -44,3 +44,16 @@ export const changePasswordSchema = z
       path: ["newPassword"],
     }
   );
+
+// Change Display Name
+export const changeUsernameSchema = z.object({
+  newUsername: z
+    .string()
+    .trim()
+    .min(3, "Name must contain at least 3 characters.")
+    .max(160, "Name cannot exceed 160 characters.")
+    .regex(
+      /^[\p{L}\p{M}\p{N} .'-]+$/u,
+      "Name can only contain letters, numbers, spaces, dots, apostrophes and hyphens."
+    ),
+});
