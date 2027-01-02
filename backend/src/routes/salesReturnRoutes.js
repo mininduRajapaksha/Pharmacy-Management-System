@@ -489,6 +489,10 @@ export function createSalesReturnRouter(prisma) {
                 version: { increment: 1 },
               },
             });
+            const returnItem = await tx.salesReturnItem.update({
+              where: { id: item.id },
+              data: {},
+            });
             await tx.stockMovement.create({
               data: {
                 batchId: allocation.batchId,
@@ -498,11 +502,15 @@ export function createSalesReturnRouter(prisma) {
                 quantityBefore: formatMillis(before),
                 quantityAfter: formatMillis(after),
                 actorUserId: getActorId(req),
-                salesReturnItemId: item.id,
+                salesReturnItemId: returnItem.id,
                 note: `Sales return ${record.returnNumber} restocked`,
               },
             });
-          } else if (item.disposition === "QUARANTINE") {
+          } else if (
+            item.disposition === "QUARANTINE" ||
+            item.disposition === "DAMAGE" ||
+            item.disposition === "EXPIRED"
+          ) {
             const before = parseQuantityToMillis(batchStock.quantityQuarantined);
             const after = before + quantityMillis;
             await tx.batchStock.update({
@@ -511,6 +519,10 @@ export function createSalesReturnRouter(prisma) {
                 quantityQuarantined: { increment: item.quantity },
                 version: { increment: 1 },
               },
+            });
+            const returnItem = await tx.salesReturnItem.update({
+              where: { id: item.id },
+              data: {},
             });
             await tx.stockMovement.create({
               data: {
@@ -521,8 +533,8 @@ export function createSalesReturnRouter(prisma) {
                 quantityBefore: formatMillis(before),
                 quantityAfter: formatMillis(after),
                 actorUserId: getActorId(req),
-                salesReturnItemId: item.id,
-                note: `Sales return ${record.returnNumber} quarantined`,
+                salesReturnItemId: returnItem.id,
+                note: `Sales return ${record.returnNumber} ${item.disposition.toLowerCase()} quarantined`,
               },
             });
           }

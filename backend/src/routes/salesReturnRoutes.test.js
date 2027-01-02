@@ -5,11 +5,13 @@ import { test } from "node:test";
 
 import { createSalesReturnRouter } from "./salesReturnRoutes.js";
 
+const ACTOR_ID = "9";
+
 async function withApi(router, callback) {
   const app = express();
   app.use(express.json());
   app.use((req, res, next) => {
-    req.user = { id: "9" };
+    req.user = { id: ACTOR_ID };
     next();
   });
   app.use("/api/v1/sales", router);
@@ -33,7 +35,53 @@ async function withApi(router, callback) {
   }
 }
 
+function makeAllocation(overrides = {}) {
+  return {
+    id: 55n,
+    batchId: 21n,
+    quantity: "5.000",
+    salesReturnItems: [],
+    batch: {
+      batchNumber: "BATCH-001",
+      expiryDate: new Date("2027-06-01T00:00:00.000Z"),
+    },
+    ...overrides,
+  };
+}
+
+test("returns eligible quantities for a completed sale", async () => {
+  const prisma = {
+    sale: {
+      findFirst: async () => ({
+        id: 41n,
+        saleNumber: "TXN-2026-TEST",
+        status: "COMPLETED",
+        items: [
+          {
+            id: 61n,
+            medicineId: 12n,
+            medicineCodeSnapshot: "PCM-500",
+            medicineNameSnapshot: "Paracetamol",
+            quantity: "5.000",
+            batchAllocations: [makeAllocation()],
+          },
+        ],
+      }),
+    },
+  };
+  const result = await withApi(
+    createSalesReturnRouter(prisma),
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/41/return-eligibility`);
+      return { status: response.status, body: await response.json() };
+    }
+  );
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.items[0].allocations[0].availableReturnQuantity, "5.000");
+});
+
 test("creates a pending return request with calculated refund amount", async () => {
+  let createArgs;
   const tx = {
     sale: {
       findFirst: async () => ({
@@ -41,13 +89,13 @@ test("creates a pending return request with calculated refund amount", async () 
         status: "COMPLETED",
         items: [
           {
-            id: 81n,
-            quantity: "2.000",
-            lineTotal: "100.00",
+            id: 61n,
+            quantity: "5.000",
+            lineTotal: "50.00",
             batchAllocations: [
               {
-                id: 91n,
-                quantity: "2.000",
+                id: 55n,
+                quantity: "5.000",
                 salesReturnItems: [],
               },
             ],
@@ -56,35 +104,35 @@ test("creates a pending return request with calculated refund amount", async () 
       }),
     },
     salesReturn: {
-      create: async (args) => ({
-        id: 101n,
-        returnNumber: args.data.returnNumber,
-        saleId: args.data.saleId,
-        status: args.data.status,
-        reason: args.data.reason,
-        requestedByUserId: args.data.requestedByUserId,
-        processedByUserId: null,
-        requestedAt: new Date("2027-01-02T10:00:00.000Z"),
-        processedAt: null,
-        sale: { saleNumber: "TXN-2027-001" },
-        items: args.data.items.create.map((item, index) => ({
-          id: BigInt(index + 1),
-          saleItemBatchAllocationId: item.saleItemBatchAllocationId,
-          quantity: item.quantity,
-          disposition: item.disposition,
-          refundAmount: item.refundAmount,
-          saleItemBatchAllocation: {
-            batchId: 201n,
-            batch: { batchNumber: "BATCH-001" },
-            saleItem: {
-              medicineId: 21n,
-              medicineCodeSnapshot: "PCM-500",
-              medicineNameSnapshot: "Paracetamol",
+      create: async (args) => {
+        createArgs = args;
+        return {
+          id: 71n,
+          returnNumber: args.data.returnNumber,
+          saleId: 41n,
+          status: "PENDING",
+          reason: args.data.reason,
+          requestedByUserId: 9n,
+          processedByUserId: null,
+          requestedAt: new Date("2026-12-30T10:00:00.000Z"),
+          processedAt: null,
+          sale: { saleNumber: "TXN-2026-TEST" },
+          items: args.data.items.create.map((item, index) => ({
+            id: BigInt(index + 1),
+            ...item,
+            saleItemBatchAllocation: {
+              batchId: 21n,
+              batch: { batchNumber: "BATCH-001" },
+              saleItem: {
+                medicineId: 12n,
+                medicineCodeSnapshot: "PCM-500",
+                medicineNameSnapshot: "Paracetamol",
+              },
             },
-          },
-        })),
-        refunds: [],
-      }),
+          })),
+          refunds: [],
+        };
+      },
     },
   };
   const prisma = { $transaction: async (callback) => callback(tx) };
@@ -95,12 +143,12 @@ test("creates a pending return request with calculated refund amount", async () 
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          reason: "Customer changed their mind",
+          reason: "Damaged packaging",
           items: [
             {
-              allocationId: "91",
-              quantity: "1",
-              disposition: "RESTOCK",
+              allocationId: "55",
+              quantity: "2",
+              disposition: "DAMAGE",
             },
           ],
         }),
@@ -110,37 +158,42 @@ test("creates a pending return request with calculated refund amount", async () 
   );
   assert.equal(result.status, 201);
   assert.equal(result.body.data.status, "PENDING");
-  assert.equal(result.body.data.items[0].refundAmount, "50.00");
+  assert.equal(createArgs.data.items.create[0].refundAmount, "20.00");
 });
 
 test("rejects a pending return request", async () => {
   const tx = {
     salesReturn: {
       findUnique: async () => ({
-        id: 101n,
-        returnNumber: "RET-2027-001",
+        id: 71n,
         saleId: 41n,
         status: "PENDING",
-        reason: "Damaged",
+        returnNumber: "RET-2026-TEST",
+        reason: "Damaged packaging",
         requestedByUserId: 9n,
         processedByUserId: null,
-        requestedAt: new Date("2027-01-02T10:00:00.000Z"),
+        requestedAt: new Date("2026-12-30T10:00:00.000Z"),
         processedAt: null,
-        sale: {},
+        sale: {
+          saleNumber: "TXN-2026-TEST",
+          totalAmount: "100.00",
+          payments: [],
+          salesReturns: [],
+        },
         items: [],
         refunds: [],
       }),
       update: async (args) => ({
-        id: 101n,
-        returnNumber: "RET-2027-001",
+        id: 71n,
+        returnNumber: "RET-2026-TEST",
         saleId: 41n,
         status: args.data.status,
-        reason: "Damaged",
+        reason: "Damaged packaging",
         requestedByUserId: 9n,
-        processedByUserId: args.data.processedByUserId,
-        requestedAt: new Date("2027-01-02T10:00:00.000Z"),
+        processedByUserId: 9n,
+        requestedAt: new Date("2026-12-30T10:00:00.000Z"),
         processedAt: args.data.processedAt,
-        sale: { saleNumber: "TXN-2027-001" },
+        sale: { saleNumber: "TXN-2026-TEST" },
         items: [],
         refunds: [],
       }),
@@ -150,7 +203,7 @@ test("rejects a pending return request", async () => {
   const result = await withApi(
     createSalesReturnRouter(prisma),
     async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/returns/101/process`, {
+      const response = await fetch(`${baseUrl}/returns/71/process`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ status: "REJECTED" }),
@@ -160,4 +213,127 @@ test("rejects a pending return request", async () => {
   );
   assert.equal(result.status, 200);
   assert.equal(result.body.data.status, "REJECTED");
+});
+
+test("approves damage return, quarantines stock, records refund, and updates sale", async () => {
+  let batchStockUpdate;
+  let stockMovementCreate;
+  let refundCreate;
+  let saleUpdate;
+  let findUniqueCalls = 0;
+  const tx = {
+    salesReturn: {
+      findUnique: async () => {
+        findUniqueCalls += 1;
+        if (findUniqueCalls === 1) {
+          return {
+            id: 71n,
+            saleId: 41n,
+            status: "PENDING",
+            returnNumber: "RET-2026-TEST",
+            reason: "Damaged packaging",
+            requestedByUserId: 9n,
+            processedByUserId: null,
+            requestedAt: new Date("2026-12-30T10:00:00.000Z"),
+            processedAt: null,
+            sale: {
+              id: 41n,
+              saleNumber: "TXN-2026-TEST",
+              totalAmount: "100.00",
+              payments: [{ amount: "100.00", status: "COMPLETED" }],
+              salesReturns: [],
+            },
+            items: [
+              {
+                id: 81n,
+                saleItemBatchAllocationId: 55n,
+                quantity: "2.000",
+                disposition: "DAMAGE",
+                refundAmount: "20.00",
+                saleItemBatchAllocation: {
+                  batchId: 21n,
+                  batch: {
+                    batchStock: {
+                      quantitySaleable: "10.000",
+                      quantityQuarantined: "0.000",
+                      version: 1,
+                    },
+                  },
+                },
+              },
+            ],
+            refunds: [],
+          };
+        }
+        return {
+          id: 71n,
+          returnNumber: "RET-2026-TEST",
+          saleId: 41n,
+          status: "COMPLETED",
+          reason: "Damaged packaging",
+          requestedByUserId: 9n,
+          processedByUserId: 9n,
+          requestedAt: new Date("2026-12-30T10:00:00.000Z"),
+          processedAt: new Date("2026-12-30T11:00:00.000Z"),
+          sale: { saleNumber: "TXN-2026-TEST" },
+          items: [],
+          refunds: [],
+        };
+      },
+      update: async () => ({
+        id: 71n,
+        status: "COMPLETED",
+      }),
+    },
+    batchStock: {
+      update: async (args) => {
+        batchStockUpdate = args;
+        return {};
+      },
+    },
+    salesReturnItem: {
+      update: async () => ({ id: 81n }),
+    },
+    stockMovement: {
+      create: async (args) => {
+        stockMovementCreate = args;
+        return { id: 91n };
+      },
+    },
+    saleRefund: {
+      create: async (args) => {
+        refundCreate = args;
+        return { id: 92n };
+      },
+    },
+    sale: {
+      update: async (args) => {
+        saleUpdate = args;
+        return {};
+      },
+    },
+  };
+  const prisma = { $transaction: async (callback) => callback(tx) };
+  const result = await withApi(
+    createSalesReturnRouter(prisma),
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/returns/71/process`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          status: "APPROVED",
+          paymentMethod: "CASH",
+          reference: "REFUND-001",
+        }),
+      });
+      return { status: response.status, body: await response.json() };
+    }
+  );
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.status, "COMPLETED");
+  assert.equal(batchStockUpdate.data.quantityQuarantined.increment, "2.000");
+  assert.equal(stockMovementCreate.data.stockBucket, "QUARANTINED");
+  assert.equal(stockMovementCreate.data.movementType, "SALES_RETURN");
+  assert.equal(refundCreate.data.amount, "20.00");
+  assert.equal(saleUpdate.data.status, "PARTIALLY_REFUNDED");
 });

@@ -144,10 +144,7 @@ test("creates a draft sale using server prices and links customer and prescripti
   assert.equal(createArgs.data.totalAmount, "36.50");
   assert.equal(createArgs.data.items.create[0].prescriptionItemId, 51n);
   assert.equal(createArgs.data.items.create[1].prescriptionItemId, null);
-  assert.match(
-    createArgs.data.saleNumber,
-    new RegExp(`^TXN-${new Date().getFullYear()}-`)
-  );
+  assert.match(createArgs.data.saleNumber, new RegExp(`^TXN-${new Date().getFullYear()}-`));
   assert.notEqual(createArgs.data.saleNumber, createArgs.data.invoiceNumber);
   assert.equal(result.body.data.items.length, 2);
   assert.deepEqual(result.body.data.payments, []);

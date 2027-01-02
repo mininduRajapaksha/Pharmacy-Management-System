@@ -139,34 +139,32 @@ endpoint reads the database and includes payment history. This API does not
 integrate an external card gateway; card payments are recorded as completed
 when the caller confirms the external payment.
 
-## BE-15 sales history
+## BE-15 and BE-16 sales history, returns, and refunds
+
+All routes below expect `req.user.id` from authentication middleware.
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/sales/history` | Paginated completed/returned sales with search/date/status/customer filters |
-| `GET` | `/api/v1/sales/history/:saleId` | Completed/returned sale details with items and payments |
+| `GET` | `/api/v1/sales/history` | Paginated completed/refunded sale history with search, status, customer, and date filters |
+| `GET` | `/api/v1/sales/history/:saleId` | Completed sale detail with items and payment records |
+| `GET` | `/api/v1/sales/:saleId/return-eligibility` | Remaining returnable quantity per batch allocation |
+| `POST` | `/api/v1/sales/:saleId/returns` | Create a pending return request with reason and returned items |
+| `GET` | `/api/v1/sales/returns` | Paginated return request history with search/status filters |
+| `GET` | `/api/v1/sales/returns/:returnId` | Return request detail, items, and refund records |
+| `POST` | `/api/v1/sales/returns/:returnId/process` | Approve/refund or reject a pending return |
 
-History includes `COMPLETED`, `REFUNDED`, and `PARTIALLY_REFUNDED` sales.
-Search matches transaction number, invoice number, or customer name. Date
-filters use `fromDate` and `toDate` in `YYYY-MM-DD` format.
+BE-15 includes `COMPLETED`, `REFUNDED`, and `PARTIALLY_REFUNDED` sales.
+Search matches transaction number, invoice number, or customer snapshot.
+Date filters use `fromDate` and `toDate` in `YYYY-MM-DD` format.
 
-## BE-16 returns and refunds
+BE-16 creates return requests against batch allocations, not just medicine
+IDs. It calculates each requested refund from the original sale line total and
+quantity. A return cannot exceed the quantity still eligible for that allocation.
+Approval records a completed refund, updates the sale to `REFUNDED` or
+`PARTIALLY_REFUNDED`, and processes stock by disposition:
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/api/v1/sales/:saleId/return-eligibility` | List sold batch allocations and remaining returnable quantity |
-| `POST` | `/api/v1/sales/:saleId/returns` | Create a pending return request with allocation quantities and dispositions |
-| `POST` | `/api/v1/sales/returns/:returnId/process` | Approve/reject a return, record refund, and process stock |
-| `GET` | `/api/v1/sales/returns` | Search/filter return history |
-| `GET` | `/api/v1/sales/returns/:returnId` | Return details, items, and refunds |
+- `RESTOCK` adds quantity to saleable stock.
+- `QUARANTINE`, `DAMAGE`, and `EXPIRED` add quantity to quarantined stock.
 
-Create-return items use `allocationId`, `quantity`, and disposition
-`RESTOCK`, `QUARANTINE`, `DAMAGE`, or `EXPIRED`. Return quantity cannot exceed
-the allocation quantity still eligible for return. Refund amounts are calculated
-from the sale item's line total and returned quantity.
-
-Processing `APPROVED` requires `paymentMethod` (`CASH`, `CARD`, or `OTHER`).
-The API records a completed refund and processes stock:
-`RESTOCK` increments saleable stock, `QUARANTINE` increments quarantined stock,
-and `DAMAGE`/`EXPIRED` record no stock increase. Full refunds set sale status
-`REFUNDED`; partial refunds set `PARTIALLY_REFUNDED`.
+The API records `StockMovement` rows for stock changes and rejects approval
+when the refund exceeds completed payments available for refund.

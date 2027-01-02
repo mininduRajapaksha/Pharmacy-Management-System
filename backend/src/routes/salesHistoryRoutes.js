@@ -23,6 +23,22 @@ function sendValidationError(res, error) {
   });
 }
 
+function getActorId(req) {
+  if (!req.user?.id || !ID_PATTERN.test(String(req.user.id))) return null;
+  const id = BigInt(req.user.id);
+  return id <= MAX_UNSIGNED_BIGINT ? id : null;
+}
+
+function requireActor(req, res, next) {
+  if (getActorId(req) === null) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication is required to view sales history.",
+    });
+  }
+  return next();
+}
+
 function serializeSale(sale) {
   return {
     id: sale.id.toString(),
@@ -69,6 +85,7 @@ function historyInclude() {
 
 export function createSalesHistoryRouter(prisma) {
   const router = Router();
+  router.use(requireActor);
 
   router.get("/history", async (req, res, next) => {
     const parsedQuery = salesHistoryQuerySchema.safeParse(req.query);
